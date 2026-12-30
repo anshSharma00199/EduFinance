@@ -74,3 +74,5 @@ storage/reports/*.pdf
 .netlify
 frontend/test-results/
 frontend/playwright-report/
+
+/backend/storage/reports/*.pdf
