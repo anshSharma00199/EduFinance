@@ -13,7 +13,7 @@ from app.core.database import Base
 class ExchangeRateSnapshot(Base):
     __tablename__ = "exchange_rate_snapshots"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
     base_currency: Mapped[str] = mapped_column(String(3), nullable=False)
     quote_currency: Mapped[str] = mapped_column(String(3), nullable=False)
     exchange_rate: Mapped[Decimal] = mapped_column(Numeric(20, 10), nullable=False)

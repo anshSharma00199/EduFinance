@@ -1,3 +1,4 @@
+import tsPlugin from "@typescript-eslint/eslint-plugin";
 import { dirname } from "path";
 import { fileURLToPath } from "url";
 import { FlatCompat } from "@eslint/eslintrc";
@@ -12,6 +13,7 @@ const compat = new FlatCompat({
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals"),
   {
+    plugins: {"@typescript-eslint":tsPlugin},
     rules: {
       "@next/next/no-html-link-for-pages": "off",
       "react/no-unescaped-entities": "off",

@@ -14,11 +14,32 @@ from app.schemas.courses import CourseDetailResponse, SourceRecordSchema, Tuitio
 router = APIRouter()
 
 
+@router.get("/courses")
+async def catalog(db: AsyncSession = Depends(get_db)) -> list[dict[str, str | int]]:
+    from app.models.university import University
+
+    rows = await db.execute(
+        select(Course, University.name)
+        .join(Course.university)
+        .where(Course.status == "active", University.status == "active")
+        .order_by(University.name, Course.name)
+    )
+    return [
+        {
+            "id": str(c.id),
+            "name": f"{c.name} ({name})",
+            "university": name,
+            "duration_months": c.duration_months,
+        }
+        for c, name in rows
+    ]
+
+
 @router.get("/courses/{course_id}", response_model=CourseDetailResponse)
 async def get_course(
     course_id: UUID,
     db: AsyncSession = Depends(get_db),
-):
+) -> CourseDetailResponse:
     result = await db.execute(
         select(Course)
         .options(selectinload(Course.university))
@@ -28,6 +49,7 @@ async def get_course(
 
     if not course:
         from app.core.exceptions import NotFoundError
+
         raise NotFoundError("Course", course_id)
 
     tuition_result = await db.execute(
@@ -37,17 +59,11 @@ async def get_course(
     )
     tuition_records = tuition_result.scalars().all()
 
-    source_records = []
-    for t in tuition_records:
-        if t.source_record_id:
-            src_result = await db.execute(
-                select(SourceRecord).where(SourceRecord.id == t.source_record_id)
-            )
-            src = src_result.scalar_one_or_none()
-            if src:
-                source_records.append(src)
+    ids = {t.source_record_id for t in tuition_records if t.source_record_id}
+    source_records = (await db.scalars(select(SourceRecord).where(SourceRecord.id.in_(ids)))).all()
 
     return CourseDetailResponse(
+        university_id=course.university_id,
         id=course.id,
         name=course.name,
         slug=course.slug,

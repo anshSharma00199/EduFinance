@@ -7,7 +7,7 @@ from sqlalchemy.engine import Connection
 
 from alembic import context
 
-sys.path.append(str(Path(__file__).resolve().parents[2]))
+sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 from app.core.database import Base
 from app.models import (  # noqa: F401
@@ -36,7 +36,8 @@ target_metadata = Base.metadata
 
 
 def get_url() -> str:
-    return config.get_main_option("sqlalchemy.url")
+    from app.core.config import settings
+    return settings.DATABASE_URL.replace("sqlite+aiosqlite:", "sqlite:")
 
 
 def run_migrations_offline() -> None:

@@ -1,3 +1,5 @@
+> **Earlier design reference.** Some examples and targets differ from current behavior. See the [running instructions and API units](../README.md) and [verification record](../VERIFICATION.md). For current payloads, use the development API at /docs.
+
 # Deployment Guide
 
 ## Overview

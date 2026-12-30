@@ -42,7 +42,7 @@ async def seed_loan_products(session: AsyncSession) -> None:
                 "capitalization_method": "at_moratorium_end",
                 "effective_from": date(2024, 1, 1),
                 "effective_until": None,
-                "verification_status": "verified",
+                "verification_status": "estimated",
             },
         },
         # HDFC
@@ -69,7 +69,7 @@ async def seed_loan_products(session: AsyncSession) -> None:
                 "capitalization_method": "at_moratorium_end",
                 "effective_from": date(2024, 1, 1),
                 "effective_until": None,
-                "verification_status": "verified",
+                "verification_status": "estimated",
             },
         },
         # ICICI
@@ -96,7 +96,7 @@ async def seed_loan_products(session: AsyncSession) -> None:
                 "capitalization_method": "at_moratorium_end",
                 "effective_from": date(2024, 1, 1),
                 "effective_until": None,
-                "verification_status": "verified",
+                "verification_status": "estimated",
             },
         },
         # Axis Bank
@@ -123,7 +123,7 @@ async def seed_loan_products(session: AsyncSession) -> None:
                 "capitalization_method": "at_moratorium_end",
                 "effective_from": date(2024, 1, 1),
                 "effective_until": None,
-                "verification_status": "verified",
+                "verification_status": "estimated",
             },
         },
         # PNB
@@ -150,7 +150,7 @@ async def seed_loan_products(session: AsyncSession) -> None:
                 "capitalization_method": "at_moratorium_end",
                 "effective_from": date(2024, 1, 1),
                 "effective_until": None,
-                "verification_status": "verified",
+                "verification_status": "estimated",
             },
         },
     ]

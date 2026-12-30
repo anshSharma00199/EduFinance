@@ -19,16 +19,16 @@ if TYPE_CHECKING:
 class FinancialPlan(Base):
     __tablename__ = "financial_plans"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
     anonymous_plan_token: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id"), nullable=False)
     destination_currency: Mapped[str] = mapped_column(String(3), nullable=False)
     display_currency: Mapped[str] = mapped_column(String(3), nullable=False)
     duration_months: Mapped[int] = mapped_column(nullable=False)
-    savings: Mapped[Decimal] = mapped_column(Numeric(19, 4), nullable=False, default=0)
-    family_contribution: Mapped[Decimal] = mapped_column(Numeric(19, 4), nullable=False, default=0)
-    confirmed_scholarship: Mapped[Decimal] = mapped_column(Numeric(19, 4), nullable=False, default=0)
-    expected_loan_amount: Mapped[Decimal] = mapped_column(Numeric(19, 4), nullable=False, default=0)
+    savings: Mapped[Decimal] = mapped_column(Numeric(19, 4), nullable=False, default=0,server_default="0")
+    family_contribution: Mapped[Decimal] = mapped_column(Numeric(19, 4), nullable=False, default=0,server_default="0")
+    confirmed_scholarship: Mapped[Decimal] = mapped_column(Numeric(19, 4), nullable=False, default=0,server_default="0")
+    expected_loan_amount: Mapped[Decimal] = mapped_column(Numeric(19, 4), nullable=False, default=0,server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
 export class ApiError extends Error {
   constructor(
@@ -20,7 +20,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
     const errorData = await response.json().catch(() => ({}));
     throw new ApiError(
       errorData.error?.code || "API_ERROR",
-      errorData.error?.message || "An error occurred",
+      errorData.error?.details?.errors?.map((e: {field: string; message: string}) => e.field + " – " + e.message).join(", ") || errorData.detail || errorData.error?.message || "An error occurred",
       errorData.error?.details || {},
       response.status,
       requestId

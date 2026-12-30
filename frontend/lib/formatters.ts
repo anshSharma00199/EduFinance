@@ -2,7 +2,7 @@ import { CURRENCIES, CurrencyCode } from "./constants";
 
 export function formatCurrency(
   amount: string | number,
-  currency: CurrencyCode = "INR",
+  currency: string = "INR",
   options: {
     compact?: boolean;
     showSymbol?: boolean;
@@ -10,7 +10,7 @@ export function formatCurrency(
   } = {}
 ): string {
   const { compact = false, showSymbol = true, decimals } = options;
-  const currencyInfo = CURRENCIES[currency];
+  const currencyInfo = CURRENCIES[currency as CurrencyCode] ?? {symbol: currency+" ", decimals: 2};
   const numAmount = typeof amount === "string" ? parseFloat(amount) : amount;
 
   if (isNaN(numAmount)) {
@@ -33,18 +33,18 @@ export function formatCurrency(
 
 function formatCompactCurrency(
   amount: number,
-  currency: CurrencyCode,
+  currency: string,
   showSymbol: boolean
 ): string {
-  const currencyInfo = CURRENCIES[currency];
+  const currencyInfo = CURRENCIES[currency as CurrencyCode] ?? {symbol: currency+" ", decimals: 2};
   const absAmount = Math.abs(amount);
   let formatted: string;
   let suffix = "";
 
-  if (absAmount >= 10000000) {
+  if (currency !== "INR" && absAmount >= 1000000) {formatted=(absAmount/1000000).toFixed(2);suffix=" M";} else if (absAmount >= 10000000) {
     formatted = (absAmount / 10000000).toFixed(2);
     suffix = " Cr";
-  } else if (absAmount >= 100000) {
+  } else if (currency === "INR" && absAmount >= 100000) {
     formatted = (absAmount / 100000).toFixed(2);
     suffix = " L";
   } else if (absAmount >= 1000) {
@@ -119,4 +119,4 @@ export function toDecimalString(value: number | string, decimals = 4): string {
   const num = typeof value === "string" ? parseFloat(value) : value;
   if (isNaN(num)) return "0".padEnd(decimals + 2, "0");
   return num.toFixed(decimals);
-}
+}export type {CurrencyCode} from "./constants";

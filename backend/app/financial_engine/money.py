@@ -16,6 +16,8 @@ def to_decimal(value: Number) -> Decimal:
 
 def validate_positive(value: Number, field_name: str = "value") -> Decimal:
     dec = to_decimal(value)
+    if not dec:
+        raise ValueError(f'{field_name} cannot be negative or zero')
     if dec < 0:
         raise ValueError(f"{field_name} cannot be negative")
     return dec
@@ -66,7 +68,7 @@ def quantize_money(value: Number, currency: str = "USD") -> Decimal:
     dec = to_decimal(value)
     precision_map = {
         "USD": Decimal("0.01"),
-        "INR": Decimal("0.0001"),
+        "INR": Decimal("0.01"),
         "EUR": Decimal("0.01"),
         "GBP": Decimal("0.01"),
         "JPY": Decimal("1"),

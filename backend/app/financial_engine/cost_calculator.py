@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from enum import StrEnum
 from typing import cast
@@ -96,8 +96,13 @@ def calculate_education_cost(
             duration_years=academic_years,
         ),
     )
+    if duration_months % 12:
+        months = duration_months % 12
+        last = living_projections[-1]
+        living_projections[-1] = replace(last, months_in_year=months, annual_amount=last.monthly_amount * months)
+        assumptions.append("Partial years prorate annual tuition and living costs by month")
     assumptions.append(
-        f"Monthly living cost: {quantize_money(monthly_living_cost, exchange_rate.base_currency)} {exchange_rate.base_currency} (shared accommodation)"
+        f"Monthly living cost: {quantize_money(monthly_living_cost, exchange_rate.base_currency)} {exchange_rate.base_currency} ({accommodation_type})"
     )
     assumptions.append(f"Annual living cost inflation: {annual_living_cost_growth * Decimal('100'):.4f}%")
 
@@ -258,16 +263,10 @@ def calculate_education_cost(
 
     # Emergency reserve
     emergency_records = []
-    subtotal_before_reserve = (
-        tuition_breakdown.total_tuition * exchange_rate.rate
-        + sum(p.annual_amount for p in living_projections) * exchange_rate.rate
-        + insurance_annual * academic_years * exchange_rate.rate
-        + travel_one_time * exchange_rate.rate
-        + visa_fees_one_time * exchange_rate.rate
-        + books_supplies_annual * academic_years * exchange_rate.rate
-        + one_time_fees * exchange_rate.rate
+    subtotal_before_reserve = sum(
+        (item.converted_amount for item in tuition_records + living_records + insurance_records +
+        travel_records + visa_records + books_records + one_time_records), Decimal(0)
     )
-
     if include_emergency_reserve and emergency_reserve_percent > 0:
         reserve_amount = subtotal_before_reserve * emergency_reserve_percent
         emergency_records.append(
@@ -302,7 +301,7 @@ def calculate_education_cost(
     assumptions.extend([
         f"Exchange rate: 1 {exchange_rate.base_currency} = {exchange_rate.rate} {exchange_rate.quote_currency} (as of {exchange_rate.observed_at})",
         f"Display currency: {display_currency}",
-        f"Calculation version: {EducationCostResult.__annotations__.get('calculation_version', '1.0.0')}",
+        "Calculation version: 1.0.0",
     ])
 
     if exchange_rate.provider == "manual":

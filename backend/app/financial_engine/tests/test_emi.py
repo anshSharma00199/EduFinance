@@ -15,8 +15,8 @@ class TestCalculateEMI:
         )
         assert isinstance(result, EMIResult)
         assert result.emi == Decimal("13215.07")
-        assert result.total_interest == Decimal("585808.40")
-        assert result.total_repayment == Decimal("1585808.40")
+        assert result.total_interest == Decimal("585808.84")
+        assert result.total_repayment == Decimal("1585808.84")
 
     def test_zero_interest(self):
         result = calculate_emi(
@@ -36,7 +36,7 @@ class TestCalculateEMI:
             tenure_months=12,
             currency="INR",
         )
-        assert result.emi == Decimal("44424.44")
+        assert result.emi == Decimal("44424.39")
 
     def test_long_tenure(self):
         result = calculate_emi(

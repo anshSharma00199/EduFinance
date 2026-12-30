@@ -1,3 +1,5 @@
+> **Historical snapshot.** The release claims below predate the repairs. See [verification results](VERIFICATION.md) and [current setup](README.md) for the tested behavior and open issues.
+
 # Implementation Status
 
 ## Phase 1: Project Scaffolding and Docker Environment ✅ COMPLETED

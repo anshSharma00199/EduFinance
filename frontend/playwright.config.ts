@@ -5,16 +5,17 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: "html",
+  workers: 2,
+  reporter: "list",
   use: {
     baseURL: "http://localhost:3000",
     trace: "on-first-retry",
+
   },
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: { ...devices["Desktop Chrome"], launchOptions:{executablePath: process.env.CHROMIUM_PATH} },
     },
     {
       name: "firefox",
@@ -26,7 +27,7 @@ export default defineConfig({
     },
     {
       name: "Mobile Chrome",
-      use: { ...devices["Pixel 5"] },
+      use: { ...devices["Pixel 5"], launchOptions:{executablePath: process.env.CHROMIUM_PATH} },
     },
     {
       name: "Mobile Safari",

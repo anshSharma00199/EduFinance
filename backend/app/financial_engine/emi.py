@@ -36,6 +36,8 @@ def calculate_emi(
 
     p = to_decimal(principal)
     r_annual = to_decimal(annual_interest_rate)
+    if annual_interest_rate < 0:
+        raise ValueError('Interest cannot be negative')
     n = tenure_months
 
     assumptions = [
@@ -64,7 +66,7 @@ def calculate_emi(
         total_interest=round_emi(total_interest, currency),
         total_repayment=round_emi(total_repayment, currency),
         principal=quantize_money(p, currency),
-        annual_interest_rate=quantize_money(r_annual, currency),
+        annual_interest_rate=r_annual,
         tenure_months=n,
         currency=currency,
         assumptions=assumptions,
@@ -77,32 +79,4 @@ def calculate_emi_from_monthly_rate(
     tenure_months: int,
     currency: str = "INR",
 ) -> EMIResult:
-    if tenure_months <= 0:
-        raise ValueError("Tenure must be positive")
-    if principal < 0:
-        raise ValueError("Principal cannot be negative")
-
-    p = to_decimal(principal)
-    r = to_decimal(monthly_rate)
-    n = tenure_months
-
-    if r == 0:
-        emi = p / Decimal(str(n))
-        total_interest = Decimal("0")
-    else:
-        one_plus_r = Decimal("1") + r
-        one_plus_r_n = one_plus_r ** n
-        emi = p * r * one_plus_r_n / (one_plus_r_n - Decimal("1"))
-        total_repayment = emi * Decimal(str(n))
-        total_interest = total_repayment - p
-
-    return EMIResult(
-        emi=round_emi(emi, currency),
-        total_interest=round_emi(total_interest, currency),
-        total_repayment=round_emi(total_repayment, currency),
-        principal=quantize_money(p, currency),
-        annual_interest_rate=quantize_money(r * Decimal("12"), currency),
-        tenure_months=n,
-        currency=currency,
-        assumptions=[f"Monthly interest rate: {r * Decimal('100'):.6f}%"],
-    )
+    return calculate_emi(principal, to_decimal(monthly_rate) * 12, tenure_months, currency)

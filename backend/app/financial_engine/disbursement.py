@@ -1,6 +1,8 @@
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
+
+from dateutil.relativedelta import relativedelta
 
 from app.financial_engine.constants import DAYS_PER_YEAR_365
 from app.financial_engine.loan_models import Disbursement
@@ -37,10 +39,10 @@ def create_disbursement_schedule(
     disbursements = []
 
     for i in range(disbursement_count):
-        disb_date = first_disbursement_date + timedelta(days=interval_months * 30 * i)
+        disb_date = first_disbursement_date + relativedelta(months=interval_months * i)
         disbursements.append(
             Disbursement(
-                amount=per_disbursement,
+                amount=per_disbursement if i+1 < disbursement_count else total_principal - i*per_disbursement,
                 currency=currency,
                 disbursement_date=disb_date,
                 interest_start_date=disb_date,
@@ -50,7 +52,7 @@ def create_disbursement_schedule(
 
     return DisbursementSchedule(
         disbursements=disbursements,
-        total_disbursed=quantize_money(per_disbursement * Decimal(str(disbursement_count)), currency),
+        total_disbursed=quantize_money(total_principal, currency),
         currency=currency,
     )
 

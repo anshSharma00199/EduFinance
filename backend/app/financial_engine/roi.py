@@ -42,6 +42,8 @@ def calculate_roi(
     employment_delay_months: int,
     currency: str = "INR",
     study_duration_months: int = 24,
+    moratorium_months: int = 0,
+    interest_during_moratorium: str = "capitalized",
     income_growth_rate: Decimal = Decimal("0"),
     expense_inflation_rate: Decimal = Decimal("0"),
 ) -> ROIResult:
@@ -72,23 +74,34 @@ def calculate_roi(
     if income_growth_rate > 0:
         assumptions.append(f"Annual income growth: {income_growth_rate * Decimal('100'):.2f}%")
     if expense_inflation_rate > 0:
-        assumptions.append(f"Annual living expense inflation: {expense_inflation_rate * Decimal('100'):.2f}%")
+        assumptions.append(
+            f"Annual living expense inflation: {expense_inflation_rate * Decimal('100'):.2f}%"
+        )
 
     if estimated_take_home_monthly_income == 0:
         warnings.append("No take-home income provided - ROI calculation limited")
 
-    from app.financial_engine.emi import calculate_emi
-    emi_result = calculate_emi(loan_amount, annual_interest_rate, tenure_months, currency)
-    monthly_emi = emi_result.emi
-    total_repayment = emi_result.total_repayment
-    total_interest = emi_result.total_interest
+    from app.financial_engine.repayment import repayment
 
-    assumptions.extend(emi_result.assumptions)
-
+    plan = repayment(
+        loan_amount,
+        annual_interest_rate,
+        tenure_months,
+        currency,
+        moratorium_months,
+        interest_during_moratorium,
+    )
+    monthly_emi = plan.schedule.entries[0].emi
+    total_repayment = plan.total
+    total_interest = plan.total - loan_amount
+    assumptions.extend(plan.assumptions)
+    assumptions.append(
+        "Repayments begin after study, including job search. Break-even is measured from graduation."
+    )
     monthly_surplus = estimated_take_home_monthly_income - monthly_living_expenses - monthly_emi
 
     cash_flow = []
-    cumulative = Decimal("0")
+    cumulative = loan_amount - education_cost - plan.paid_separately
     break_even = None
 
     total_months = study_duration_months + employment_delay_months + tenure_months + 12
@@ -98,18 +111,15 @@ def calculate_roi(
             period_label = f"Study Month {month}"
             income = Decimal("0")
             living = Decimal("0")
-            emi = Decimal("0")
         elif month <= study_duration_months + employment_delay_months:
             period_label = f"Job Search Month {month - study_duration_months}"
             income = Decimal("0")
             living = monthly_living_expenses
-            emi = monthly_emi
         else:
             repayment_month = month - study_duration_months - employment_delay_months
             period_label = f"Repayment Month {repayment_month}"
             income = estimated_take_home_monthly_income
             living = monthly_living_expenses
-            emi = monthly_emi if repayment_month <= tenure_months else Decimal("0")
 
             if income_growth_rate > 0 and repayment_month > 12:
                 years = (repayment_month - 1) // 12
@@ -119,11 +129,17 @@ def calculate_roi(
                 years = (repayment_month - 1) // 12
                 living = living * (Decimal("1") + expense_inflation_rate) ** years
 
+        index = month - study_duration_months - 1
+        emi = plan.schedule.entries[index].emi if 0 <= index < tenure_months else Decimal(0)
         net = safe_subtract(safe_subtract(income, living), emi)
         cumulative = safe_add(cumulative, net)
 
-        if break_even is None and cumulative >= 0 and month > study_duration_months + employment_delay_months:
-            break_even = month - study_duration_months - employment_delay_months
+        if (
+            break_even is None
+            and cumulative >= 0
+            and month > study_duration_months + employment_delay_months
+        ):
+            break_even = month - study_duration_months
 
         cash_flow.append(
             CashFlowEntry(

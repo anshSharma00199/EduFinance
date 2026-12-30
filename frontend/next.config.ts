@@ -1,20 +1,22 @@
 import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
+const config: NextConfig = {
   reactStrictMode: true,
-  images: {
-    remotePatterns: [
+  poweredByHeader: false,
+  experimental: { cpus: 2 },
+  async headers() {
+    return [
       {
-        protocol: "https",
-        hostname: "**",
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+          },
+        ],
       },
-    ],
-  },
-  experimental: {
-    serverActions: {
-      bodySizeLimit: "2mb",
-    },
+    ];
   },
 };
-
-export default nextConfig;
+export default config;

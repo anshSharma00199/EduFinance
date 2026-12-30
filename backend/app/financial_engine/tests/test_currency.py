@@ -67,7 +67,7 @@ class TestConvertCurrency:
             provider="test",
             observed_at="2024-01-01",
         )
-        result = convert_currency(Decimal("83500"), fx, "USD")
+        result = convert_currency(Decimal("83500"), fx, "USD", source_currency="INR")
         assert result.converted_amount == Decimal("1000.00")
 
     def test_same_currency(self):

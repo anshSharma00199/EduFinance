@@ -1,0 +1,56 @@
+name: EduFinance checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: edufinance
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:test@localhost:5432/edufinance
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify API and migrations
+        working-directory: backend
+        run: |
+          python -m pip install -r requirements.lock
+          ruff check .
+          mypy app
+          python -m pytest -W error
+          python -m alembic upgrade head
+          python -m alembic check
+          python scripts/seed_all.py
+      - name: Verify frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint -- --max-warnings 0
+          npm test
+          npm run build
+          npm run typecheck
+          npx playwright install --with-deps chromium
+      - name: Run Chromium flows
+        run: |
+          (cd backend && exec python -m uvicorn app.main:app --port 8000) &
+          curl --fail --retry 15 --retry-connrefused --retry-delay 1 http://localhost:8000/api/v1/health/db
+          cd frontend
+          npm run e2e -- --project=chromium --project="Mobile Chrome"

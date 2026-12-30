@@ -1,3 +1,4 @@
+"use client";
 import Link from "next/link";
 import { GraduationCap, Calculator, Search, Menu, X } from "lucide-react";
 import { useState } from "react";
@@ -22,7 +23,7 @@ export function Navbar() {
             <span className="font-bold text-xl text-neutral-900">EduFinance AI</span>
           </Link>
 
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden lg:flex items-center gap-6">
             {navItems.map((item) => (
               <Link
                 key={item.href}
@@ -38,7 +39,7 @@ export function Navbar() {
             </Link>
           </div>
 
-          <div className="md:hidden flex items-center gap-2">
+          <div className="lg:hidden flex items-center gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -53,9 +54,9 @@ export function Navbar() {
         </div>
 
         <div
-          id="mobile-menu"
+          id="mobile-menu" hidden={!isMobileMenuOpen}
           className={cn(
-            "md:hidden overflow-hidden transition-all duration-200",
+            "lg:hidden overflow-hidden transition-all duration-200",
             isMobileMenuOpen ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
           )}
         >

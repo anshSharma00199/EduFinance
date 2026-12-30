@@ -1,3 +1,5 @@
+> **Earlier design reference.** Some examples and targets differ from current behavior. See the [running instructions and API units](../README.md) and [verification record](../VERIFICATION.md). For current payloads, use the development API at /docs.
+
 # API Reference
 
 All endpoints are prefixed with `/api/v1`.

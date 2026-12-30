@@ -4,18 +4,21 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Calculator, ArrowRight, Info, AlertTriangle } from "lucide-react";
+import { Calculator, ArrowRight, AlertTriangle } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { LoadingState, ErrorState, FinancialDisclaimer } from "@/components/common";
+import { ErrorState, FinancialDisclaimer } from "@/components/common";
+
 import { api } from "@/lib/api-client";
-import { formatCurrency, formatNumber } from "@/lib/formatters";
+import { formatCurrency } from "@/lib/formatters";
 import { EducationCostResponse } from "@/types/api";
 
 const educationCostSchema = z.object({
-  course_id: z.string().uuid("Please select a course"),
+  course_id: z.string().min(1,"Please select a course"),
+  annual_tuition:z.string().optional(),
+  monthly_living_cost:z.string().optional(),
   duration_months: z.coerce.number().min(1, "Duration must be at least 1 month").max(120, "Duration cannot exceed 120 months"),
   tuition_growth_rate: z.string().regex(/^\d+(\.\d+)?$/, "Must be a valid number"),
   living_cost_growth_rate: z.string().regex(/^\d+(\.\d+)?$/, "Must be a valid number"),
@@ -30,27 +33,24 @@ const educationCostSchema = z.object({
 type EducationCostFormData = z.infer<typeof educationCostSchema>;
 
 export default function EducationCostCalculatorPage() {
-  const [courses, setCourses] = useState<Array<{id: string; name: string; university: string}>>([]);
+  const [courses, setCourses] = useState<Array<{id: string; name: string; university: string;duration_months:number}>>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<EducationCostResponse | null>(null);
-  const [showDisclaimer, setShowDisclaimer] = useState(false);
 
   const {
-    register,
+    register, watch,setValue,
     handleSubmit,
-    setValue,
-    watch,
     formState: { errors },
-  } = useForm<EducationCostFormData>({
+  } = useForm<z.input<typeof educationCostSchema>, unknown, EducationCostFormData>({
     resolver: zodResolver(educationCostSchema),
     defaultValues: {
       duration_months: 24,
       tuition_growth_rate: "0.05",
       living_cost_growth_rate: "0.04",
-      accommodation_type: "shared",
+      accommodation_type: "off_campus_shared",
       display_currency: "INR",
-      exchange_rate: "83.00",
+      exchange_rate: "",
       exchange_rate_date: new Date().toISOString().split("T")[0],
       include_emergency_reserve: true,
       emergency_reserve_percent: "0.05",
@@ -58,33 +58,21 @@ export default function EducationCostCalculatorPage() {
   });
 
   useEffect(() => {
-    fetchCourses();
+    let active = true;
+    api.get<Array<{id:string; name:string; university:string; duration_months:number}>>("/courses")
+      .then(rows => { if(active) setCourses(rows) })
+      .catch(() => { if(active) setError("Failed to load courses") });
+    return () => { active=false };
   }, []);
-
-  const fetchCourses = async () => {
-    try {
-      const response = await api.get("/universities?page_size=200");
-      const allCourses = response.items.flatMap((uni: any) =>
-        uni.courses?.map((course: any) => ({
-          id: course.id,
-          name: `${course.name} (${uni.name})`,
-          university: uni.name,
-        })) || []
-      );
-      setCourses(allCourses);
-    } catch {
-      setError("Failed to load courses");
-    }
-  };
 
   const onSubmit = async (data: EducationCostFormData) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await api.post<EducationCostResponse>("/calculations/education-cost", data);
+      const response = await api.post<EducationCostResponse>("/calculations/education-cost", {...data, annual_tuition:data.annual_tuition||undefined,monthly_living_cost:data.monthly_living_cost||undefined});
       setResult(response);
-    } catch (err: any) {
-      setError(err.message || "Calculation failed. Please check your inputs.");
+    } catch (err) {
+      setError(err instanceof Error?err.message: "Calculation failed. Please check your inputs.");
     } finally {
       setLoading(false);
     }
@@ -104,23 +92,29 @@ export default function EducationCostCalculatorPage() {
           </p>
         </div>
 
-        <FinancialDisclaimer onDismiss={() => setShowDisclaimer(false)} />
+        <FinancialDisclaimer />
 
         <div className="grid gap-8">
           <div className="card p-6">
             <h2 className="text-lg font-semibold text-neutral-900 mb-6">Input Parameters</h2>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            <form onChange={()=>{setResult(null);setError(null)}} onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               <div>
                 <label htmlFor="course_id" className="label">Course *</label>
                 <Select
                   id="course_id"
-                  {...register("course_id")}
+                  {...register("course_id",{onChange:e=>{
+                    const selected=courses.find(c=>c.id===e.target.value);
+                    if(selected)setValue("duration_months",selected.duration_months);
+                    setValue("annual_tuition","");setValue("monthly_living_cost","");
+                  }})}
                   placeholder="Select a course"
                   options={courses.map((c) => ({ value: c.id, label: c.name }))}
                   error={errors.course_id?.message}
                 />
               </div>
 
+              <Input type="number" min="0.01" step="0.01" label="Annual tuition (USD)" hint="Required without current verified tuition." {...register("annual_tuition")}/>
+              <Input type="number" min="0.01" step="0.01" label="Monthly living expenses (USD)" hint="Include rent and other living costs. Required without a current estimate." {...register("monthly_living_cost")}/>
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
                   <label htmlFor="duration_months" className="label">Study Duration (months) *</label>
@@ -188,7 +182,7 @@ export default function EducationCostCalculatorPage() {
                   <label htmlFor="display_currency" className="label">Display Currency *</label>
                   <Select
                     id="display_currency"
-                    {...register("display_currency")}
+                    {...register("display_currency",{onChange:e=>setValue("exchange_rate",e.target.value==="USD"?"1":"")})}
                     options={[
                       { value: "INR", label: "INR (₹)" },
                       { value: "USD", label: "USD ($)" },
@@ -196,9 +190,9 @@ export default function EducationCostCalculatorPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="exchange_rate" className="label">Exchange Rate (1 USD = X INR) *</label>
+                  <label htmlFor="exchange_rate" className="label">{watch("display_currency")==="USD"?"USD to USD":"INR per USD *"}</label>
                   <Input
-                    id="exchange_rate"
+                    id="exchange_rate" readOnly={watch("display_currency")==="USD"}
                     type="number"
                     step="0.01"
                     {...register("exchange_rate")}
@@ -247,7 +241,7 @@ export default function EducationCostCalculatorPage() {
                 <p className="text-xs text-neutral-500 mt-1">Enter as decimal (0.05 = 5% of subtotal)</p>
               </div>
 
-              {error && <ErrorState message={error} inline />}
+              {error && <ErrorState message={error} />}
               
               <Button type="submit" className="w-full" disabled={loading} isLoading={loading}>
                 <Calculator className="h-4 w-4 mr-2" />
@@ -318,7 +312,7 @@ export default function EducationCostCalculatorPage() {
 
               <div className="mt-6 flex gap-3">
                 <Button variant="primary" asChild>
-                  <a href="/planner?step=funding">
+                  <a href="/planner?resume=cost" onClick={()=>sessionStorage.setItem("edu-cost", JSON.stringify(result))}>
                     Continue to Funding Analysis
                     <ArrowRight className="h-4 w-4 ml-2" />
                   </a>

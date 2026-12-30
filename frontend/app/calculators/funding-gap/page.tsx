@@ -4,11 +4,11 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Calculator, PiggyBank, Users, Award, AlertTriangle } from "lucide-react";
+import { Calculator, PiggyBank, Users, Award } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { LoadingState, ErrorState, FinancialDisclaimer } from "@/components/common";
+import { ErrorState, FinancialDisclaimer } from "@/components/common";
 import { api } from "@/lib/api-client";
 import { formatCurrency } from "@/lib/formatters";
 import { FundingGapResponse } from "@/types/api";
@@ -57,8 +57,8 @@ export default function FundingGapCalculatorPage() {
     try {
       const response = await api.post<FundingGapResponse>("/calculations/funding-gap", data);
       setResult(response);
-    } catch (err: any) {
-      setError(err.message || "Calculation failed. Please check your inputs.");
+    } catch (err) {
+      setError(err instanceof Error?err.message: "Calculation failed. Please check your inputs.");
     } finally {
       setLoading(false);
     }
@@ -82,13 +82,13 @@ export default function FundingGapCalculatorPage() {
 
         <div className="card p-6">
           <h2 className="text-lg font-semibold text-neutral-900 mb-6">Funding Inputs</h2>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <form onChange={()=>{setResult(null);setError(null)}} onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <div>
               <label htmlFor="total_cost" className="label">Total Education Cost *</label>
               <Input
                 id="total_cost"
                 type="number"
-                step="1000"
+                step="0.01"
                 {...register("total_cost")}
                 error={errors.total_cost?.message}
                 placeholder="e.g., 5000000"
@@ -104,7 +104,7 @@ export default function FundingGapCalculatorPage() {
                 <Input
                   id="savings"
                   type="number"
-                  step="1000"
+                  step="0.01"
                   {...register("savings")}
                   error={errors.savings?.message}
                   placeholder="e.g., 1000000"
@@ -118,7 +118,7 @@ export default function FundingGapCalculatorPage() {
                 <Input
                   id="family_contribution"
                   type="number"
-                  step="1000"
+                  step="0.01"
                   {...register("family_contribution")}
                   error={errors.family_contribution?.message}
                   placeholder="e.g., 500000"
@@ -132,7 +132,7 @@ export default function FundingGapCalculatorPage() {
                 <Input
                   id="confirmed_scholarship"
                   type="number"
-                  step="1000"
+                  step="0.01"
                   {...register("confirmed_scholarship")}
                   error={errors.confirmed_scholarship?.message}
                   placeholder="e.g., 200000"
@@ -155,14 +155,14 @@ export default function FundingGapCalculatorPage() {
             <div className="bg-neutral-50 p-4 rounded-lg">
               <h4 className="font-medium text-neutral-900 mb-3">Live Preview</h4>
               <div className="grid gap-2 md:grid-cols-4 text-sm">
-                <div><span className="text-neutral-500">Total Cost: </span><span className="font-medium">{formatCurrency(totalCost, "INR")}</span></div>
-                <div><span className="text-neutral-500">Total Funding: </span><span className="font-medium text-success-600">{formatCurrency(parseFloat(savings || "0") + parseFloat(family || "0") + parseFloat(scholarship || "0"), "INR")}</span></div>
-                <div><span className="text-neutral-500">Funding Gap: </span><span className="font-medium text-warning-600">{formatCurrency(Math.max(0, totalFunding), "INR")}</span></div>
-                <div><span className="text-neutral-500">Surplus: </span><span className="font-medium text-success-600">{formatCurrency(Math.max(0, -totalFunding), "INR")}</span></div>
+                <div><span className="text-neutral-500">Total Cost: </span><span className="font-medium">{formatCurrency(totalCost, watch("currency"))}</span></div>
+                <div><span className="text-neutral-500">Total Funding: </span><span className="font-medium text-success-600">{formatCurrency(parseFloat(savings || "0") + parseFloat(family || "0") + parseFloat(scholarship || "0"), watch("currency"))}</span></div>
+                <div><span className="text-neutral-500">Funding Gap: </span><span className="font-medium text-warning-600">{formatCurrency(Math.max(0, totalFunding), watch("currency"))}</span></div>
+                <div><span className="text-neutral-500">Surplus: </span><span className="font-medium text-success-600">{formatCurrency(Math.max(0, -totalFunding), watch("currency"))}</span></div>
               </div>
             </div>
 
-            {error && <ErrorState message={error} inline />}
+            {error && <ErrorState message={error} />}
 
             <Button type="submit" className="w-full" disabled={loading} isLoading={loading}>
               <Calculator className="h-4 w-4 mr-2" />
@@ -214,9 +214,10 @@ export default function FundingGapCalculatorPage() {
             </div>
 
             <div className="mt-6">
+              {Number(result.funding_gap)>0&&<a className="btn-outline mr-2" href="/loans?resume=gap" onClick={()=>sessionStorage.setItem("loan-gap",JSON.stringify({amount:result.funding_gap,currency:result.currency}))}>Compare loan options</a>}
               <Button variant="primary" asChild>
-                <a href="/planner?step=loans">
-                  Compare Loan Options
+                <a href="/planner?resume=funding" onClick={()=>sessionStorage.setItem("edu-funding", JSON.stringify(result))}>
+                  Use funding sources in planner
                 </a>
               </Button>
             </div>

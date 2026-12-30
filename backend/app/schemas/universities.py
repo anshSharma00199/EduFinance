@@ -48,6 +48,7 @@ class CountryInfo(BaseModel):
 
 
 class CourseSummary(BaseModel):
+    university_id: UUID
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID

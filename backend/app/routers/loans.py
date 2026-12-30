@@ -1,3 +1,5 @@
+from datetime import date
+from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -7,7 +9,6 @@ from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
 from app.models.loan_product import LoanProduct
-from app.models.loan_term import LoanTermVersion
 from app.schemas.loans import (
     LenderSummary,
     LoanProductDetailResponse,
@@ -20,31 +21,55 @@ from app.schemas.loans import (
 router = APIRouter()
 
 
+def active_term(product: LoanProduct) -> LoanTermSchema | None:
+    today = date.today()
+    term = max(
+        (
+            t
+            for t in product.terms
+            if t.effective_from <= today
+            and (t.effective_until is None or today <= t.effective_until)
+            and t.verification_status in {"verified", "estimated"}
+        ),
+        key=lambda t: (t.effective_from, t.id),
+        default=None,
+    )
+    if term is None:
+        return None
+    result = LoanTermSchema.model_validate(term)
+    if not term.source_record_id:
+        result.verification_status = "estimated"
+    return result
+
+
 @router.get("/loans/products", response_model=LoanProductListResponse)
 async def list_loan_products(
-    amount: int | None = Query(None, description="Loan amount to filter by"),
+    amount: Decimal | None = Query(
+        None, ge=0, max_digits=18, decimal_places=4, description="Loan amount to filter by"
+    ),
     currency: str | None = Query(None, description="Currency filter"),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
-):
+) -> LoanProductListResponse:
     query = select(LoanProduct).where(LoanProduct.status == "active")
 
-    if amount and currency:
+    if amount is not None:
         query = query.where(
             and_(
                 LoanProduct.min_loan_amount <= amount,
                 LoanProduct.max_loan_amount >= amount,
-                LoanProduct.currency == currency,
             )
         )
-    elif currency:
+    if currency:
         query = query.where(LoanProduct.currency == currency)
 
-    query = query.options(selectinload(LoanProduct.lender)).order_by(LoanProduct.product_name)
+    query = query.options(
+        selectinload(LoanProduct.lender), selectinload(LoanProduct.terms)
+    ).order_by(LoanProduct.product_name)
 
     count_query = select(func.count()).select_from(query.subquery())
-    total = await db.scalar(count_query)
+    total = await db.scalar(count_query) or 0
 
     offset = (page - 1) * page_size
     query = query.offset(offset).limit(page_size)
@@ -54,19 +79,7 @@ async def list_loan_products(
 
     items = []
     for p in products:
-        latest_term = None
-        term_result = await db.execute(
-            select(LoanTermVersion)
-            .where(
-                LoanTermVersion.loan_product_id == p.id,
-                LoanTermVersion.verification_status == "verified",
-            )
-            .order_by(LoanTermVersion.effective_from.desc())
-        )
-        term = term_result.scalar_one_or_none()
-        if term:
-            latest_term = LoanTermSchema.model_validate(term)
-
+        latest_term = active_term(p)
         items.append(
             LoanProductItem(
                 id=p.id,
@@ -96,28 +109,20 @@ async def list_loan_products(
 async def get_loan_product(
     product_id: UUID,
     db: AsyncSession = Depends(get_db),
-):
+) -> LoanProductDetailResponse:
     result = await db.execute(
         select(LoanProduct)
-        .options(selectinload(LoanProduct.lender))
+        .options(selectinload(LoanProduct.lender), selectinload(LoanProduct.terms))
         .where(LoanProduct.id == product_id, LoanProduct.status == "active")
     )
     product = result.scalar_one_or_none()
 
     if not product:
         from app.core.exceptions import NotFoundError
+
         raise NotFoundError("Loan Product", product_id)
 
-    term_result = await db.execute(
-        select(LoanTermVersion)
-        .where(
-            LoanTermVersion.loan_product_id == product.id,
-            LoanTermVersion.verification_status == "verified",
-        )
-        .order_by(LoanTermVersion.effective_from.desc())
-    )
-    latest_term = term_result.scalar_one_or_none()
-
+    latest_term = active_term(product)
     return LoanProductDetailResponse(
         id=product.id,
         lender_id=product.lender_id,

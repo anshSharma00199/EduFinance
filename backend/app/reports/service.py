@@ -3,10 +3,6 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from app.financial_engine.money import to_decimal
-def safe_decimal(value: Any) -> Decimal:
-    return Decimal(str(value if value is not None else 0))
-
 from reportlab.lib.colors import HexColor, white
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
@@ -21,6 +17,12 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+
+from app.financial_engine.money import to_decimal
+
+
+def safe_decimal(value: Any) -> Decimal:
+    return Decimal(str(value if value is not None else 0))
 
 PRIMARY_COLOR = HexColor("#1e40af")
 SECONDARY_COLOR = HexColor("#404040")
@@ -143,20 +145,14 @@ def generate_financial_report(data: dict[str, Any], output_path: Path) -> None:
     story.extend(build_funding_gap(data, styles))
     story.append(PageBreak())
 
-    story.extend(build_loan_comparison(data, styles))
-    story.append(PageBreak())
-
-    story.extend(build_repayment_schedule(data, styles))
-    story.append(PageBreak())
-
-    story.extend(build_emi_summary(data, styles))
-    story.append(PageBreak())
-
-    story.extend(build_roi_analysis(data, styles))
-    story.append(PageBreak())
-
-    story.extend(build_scenario_comparison(data, styles))
-    story.append(PageBreak())
+    for key, sections in [
+        ("loan_calculation", [build_loan_comparison,build_repayment_schedule,build_emi_summary]),
+        ("roi_calculation", [build_roi_analysis]), ("scenario_simulation",[build_scenario_comparison])
+    ]:
+        if data.get(key):
+            for section in sections:
+                story.extend(section(data,styles))
+                story.append(PageBreak())
 
     story.extend(build_risk_factors(data, styles))
     story.append(PageBreak())
@@ -197,33 +193,23 @@ def build_student_assumptions(data, styles):
     story.append(Spacer(1, 0.1 * inch))
 
     cost = data.get("cost_calculation", {})
-    funding = data.get("funding_gap", {})
     roi = data.get("roi_calculation", {})
 
-    take_home_income = (
-        safe_decimal(roi.get("estimated_monthly_surplus"))
-        + safe_decimal(roi.get("monthly_emi"))
-        + safe_decimal(roi.get("monthly_living_expenses"))
-    )
-
+    inputs = cost["request_inputs"]
+    currency = cost["currency"]
     assumptions_data = [
         ["Parameter", "Value"],
-        ["Display Currency", cost.get("currency", "INR")],
-        ["Destination Currency", cost.get("destination_currency", "USD")],
-        ["Exchange Rate Assumed", f"1 {cost.get('destination_currency', 'USD')} = {cost.get('exchange_rate', {}).get('rate', 'N/A')} {cost.get('currency', 'INR')}"],
-        ["Exchange Rate Date", cost.get('exchange_rate', {}).get('observed_at', 'N/A')],
-        ["Tuition Growth Rate", f"{cost.get('tuition_growth_rate', '0.05')}% annually"],
-        ["Living Cost Inflation", f"{cost.get('living_cost_growth_rate', '0.04')}% annually"],
-        ["Emergency Reserve", "5.0% of subtotal"],
-        ["Study Duration", "24 months"],
-        ["Accommodation Type", "Shared"],
-        ["Personal Savings", format_currency(funding.get('breakdown', {}).get('savings', 0))],
-        ["Family Contribution", format_currency(funding.get('breakdown', {}).get('family_contribution', 0))],
-        ["Confirmed Scholarships", format_currency(funding.get('breakdown', {}).get('confirmed_scholarships', 0))],
-        ["Estimated Take-Home Salary", f"{format_currency(take_home_income)} / month"],
-        ["Post-Graduation Living Expenses", f"{format_currency(safe_decimal(roi.get('monthly_living_expenses')))} / month"],
-        ["Employment Delay", f"{roi.get('employment_delay_months', 3)} months"],
+        ["Currency", currency],
+        ["Annual tuition",format_currency(cost["base_tuition"],cost["destination_currency"])],
+        ["Monthly living costs",format_currency(cost["monthly_living_cost"],cost["destination_currency"])],
+        ["FX rate and date",f"{cost['exchange_rate']['rate']} on {inputs['exchange_rate_date']}"],
+        ["Tuition growth",f"{Decimal(inputs['tuition_growth_rate'])*100}%"],
+        ["Living cost inflation",f"{Decimal(inputs['living_cost_growth_rate'])*100}%"],
+        ["Reserve",f"{Decimal(inputs['emergency_reserve_percent'])*100}%" if inputs["include_emergency_reserve"] else "None"],
+        ["Housing",inputs["accommodation_type"]],
     ]
+    if roi:
+        assumptions_data.append(["Employment delay",f"{roi['request_inputs']['employment_delay_months']} months"])
 
     table = Table(assumptions_data, colWidths=[2.5*inch, 3.5*inch])
     table.setStyle(TableStyle([
@@ -255,13 +241,9 @@ def build_university_details(data, styles):
     details_data = [
         ["Detail", "Information"],
         ["Course ID", course_id],
-        ["University", "Massachusetts Institute of Technology (example)"],
-        ["Program", "Master of Science in Computer Science"],
-        ["Location", "Cambridge, Massachusetts, USA"],
-        ["Duration", "24 months (2 academic years)"],
-        ["Degree Type", "Master of Science (MS)"],
-        ["Field of Study", "Computer Science"],
-        ["Tuition Currency", "USD"],
+        ["University",data["university"]],["Program",data["program"]],["Location",data["city"]],
+        ["Duration",str(cost["duration_months"])+" months"],["Degree type",data["degree"]],
+        ["Field of study",data["field"]],["Tuition currency",cost["destination_currency"]],
     ]
 
     table = Table(details_data, colWidths=[2.5*inch, 3.5*inch])
@@ -414,53 +396,11 @@ def build_funding_gap(data, styles):
     return story
 
 
-def build_loan_comparison(data, styles):
-    story = [Paragraph("Education Loan Comparison", styles['SectionHeader'])]
-    story.append(Spacer(1, 0.1 * inch))
-
-    story.append(Paragraph(
-        "The following table compares verified Indian education loan products. "
-        "Terms are based on publicly available lender documentation as of the verification date. "
-        "Actual terms may vary; contact lenders directly for current offers.",
-        styles['BodyText2']
-    ))
-    story.append(Spacer(1, 0.1 * inch))
-
-    loan_data = [
-        ["Lender", "Product", "Interest Rate", "Type", "Processing Fee", "Collateral", "Moratorium", "Tenure", "Verified"],
-        ["State Bank of India", "SBI Student Loan", "9.15% - 11.15%", "Floating", "₹10,000", "Above ₹7.5L", "12 months", "15 years", "Yes"],
-        ["HDFC Bank", "HDFC Education Loan", "9.50% - 13.50%", "Floating", "₹15,000", "Above ₹7.5L", "12 months", "15 years", "Yes"],
-        ["ICICI Bank", "ICICI Education Loan", "9.85% - 12.75%", "Floating", "₹10,000", "Above ₹7.5L", "6 months", "10 years", "Yes"],
-        ["Axis Bank", "Axis Education Loan", "10.25% - 14.00%", "Floating", "₹15,000", "Above ₹7.5L", "12 months", "15 years", "Yes"],
-        ["Punjab National Bank", "PNB Udaan", "9.25% - 11.75%", "Floating", "₹5,000", "Above ₹7.5L", "12 months", "15 years", "Yes"],
-    ]
-
-    table = Table(loan_data, colWidths=[1.1*inch, 1.0*inch, 0.9*inch, 0.6*inch, 0.8*inch, 0.8*inch, 0.7*inch, 0.6*inch, 0.5*inch])
-    table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), PRIMARY_COLOR),
-        ('TEXTCOLOR', (0, 0), (-1, 0), white),
-        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-        ('FONTSIZE', (0, 0), (-1, 0), 7),
-        ('BOTTOMPADDING', (0, 0), (-1, 0), 6),
-        ('TOPPADDING', (0, 0), (-1, 0), 6),
-        ('BACKGROUND', (0, 1), (-1, -1), LIGHT_GRAY),
-        ('GRID', (0, 0), (-1, -1), 0.5, MEDIUM_GRAY),
-        ('FONTSIZE', (0, 1), (-1, -1), 6),
-        ('TOPPADDING', (0, 1), (-1, -1), 4),
-        ('BOTTOMPADDING', (0, 1), (-1, -1), 4),
-        ('ALIGN', (2, 1), (-1, -1), 'CENTER'),
-        ('ALIGN', (4, 1), (7, -1), 'CENTER'),
-        ('ALIGN', (8, 1), (8, -1), 'CENTER'),
-    ]))
-    story.append(table)
-    story.append(Spacer(1, 0.1 * inch))
-    story.append(Paragraph(
-        "<b>Note:</b> Interest rates are floating and linked to MCLR/RLLR. Processing fees include GST. "
-        "Collateral requirements may vary based on loan amount and co-applicant profile. "
-        "Moratorium typically includes course period plus 6-12 months.",
-        styles['DisclaimerText']
-    ))
-    return story
+def build_loan_comparison(data,styles):
+    from html import escape
+    return [Paragraph("Loan selection",styles["SectionHeader"]),
+            Paragraph(escape(data["product"]),styles["BodyText2"]),
+            *[Paragraph(escape(a),styles["BodyText2"]) for a in data["loan_calculation"]["assumptions"]]]
 
 
 def build_repayment_schedule(data, styles):
@@ -529,7 +469,7 @@ def build_emi_summary(data, styles):
     emi_data = [
         ["Parameter", "Value"],
         ["Principal Amount", format_currency(loan.get("principal", 0), currency)],
-        ["Annual Interest Rate", f"{float(loan.get('annual_interest_rate', 0)) * 100:.2f}%"],
+        ["Annual Interest Rate", f"{Decimal(loan.get('annual_interest_rate', 0)):.2f}%"],
         ["Loan Tenure", f"{loan.get('tenure_months', 0)} months"],
         ["Monthly EMI", format_currency(loan.get("monthly_emi", 0), currency)],
         ["Total Interest Payable", format_currency(loan.get("total_interest", 0), currency)],
@@ -563,7 +503,8 @@ def build_roi_analysis(data, styles):
     story.append(Spacer(1, 0.1 * inch))
 
     roi = data.get("roi_calculation", {})
-    currency = roi.get("currency", "INR")
+    currency = roi["request_inputs"]["currency"]
+    roi.update(roi["request_inputs"])
 
     story.append(Paragraph(
         "This analysis projects your monthly cash flow after graduation, comparing your estimated "
@@ -585,7 +526,7 @@ def build_roi_analysis(data, styles):
         ["Monthly Surplus/(Deficit)", format_currency(roi.get("estimated_monthly_surplus", 0), currency)],
         ["Total Loan Repayment", format_currency(roi.get("total_repayment", 0), currency)],
         ["Total Interest Paid", format_currency(roi.get("total_interest", 0), currency)],
-        ["Break-even Month", f"{roi.get('break_even_month', 'N/A')} months after employment"],
+        ["Break-even Month", f"{roi.get('break_even_month', 'N/A')} months after graduation"],
     ]
 
     table = Table(roi_data, colWidths=[3.0*inch, 3.0*inch])
@@ -651,14 +592,16 @@ def build_scenario_comparison(data, styles):
 
     if scenarios:
         scenario_data = [["Scenario", "Total Cost", "Funding Gap", "Monthly EMI", "Monthly Surplus", "Break-even"]]
-        for name in ["optimistic", "expected", "stress"]:
+        for name in ("optimistic","expected","stress"):
+            if name not in scenarios:
+                continue
             sc = scenarios.get(name, {})
             scenario_data.append([
                 name.title(),
-                format_currency(sc.get("total_cost", 0), "INR"),
-                format_currency(sc.get("funding_gap", 0), "INR"),
-                format_currency(sc.get("monthly_emi", 0), "INR"),
-                format_currency(sc.get("monthly_surplus", 0), "INR"),
+                format_currency(sc.get("total_cost", 0), data["cost_calculation"]["currency"]),
+                format_currency(sc.get("funding_gap", 0), data["cost_calculation"]["currency"]),
+                format_currency(sc.get("monthly_emi", 0), data["cost_calculation"]["currency"]),
+                format_currency(sc.get("monthly_surplus", 0), data["cost_calculation"]["currency"]),
                 f"{sc.get('break_even_month', 'N/A')} months",
             ])
 
@@ -686,8 +629,8 @@ def build_scenario_comparison(data, styles):
 
         story.append(Paragraph(
             "<b>Optimistic:</b> Lower cost inflation, higher salary, favorable FX, shorter job search.<br/>"
-            "<b>Expected:</b> Baseline verified data and standard assumptions.<br/>"
-            "<b>Stress:</b> Higher cost inflation (+5-4%), lower salary (-20%), adverse FX (+10%), "
+            "<b>Expected:</b> Baseline using your inputs.<br/>"
+            "<b>Stress:</b> Higher tuition and living growth rates, lower salary (-20%), adverse FX (+10%), "
             "longer job search (+6 months), higher interest rates (+2%).",
             styles['BodyText2']
         ))
@@ -732,40 +675,12 @@ def build_risk_factors(data, styles):
     return story
 
 
-def build_source_references(data, styles):
-    story = [Paragraph("Data Sources & Verification", styles['SectionHeader'])]
-    story.append(Spacer(1, 0.1 * inch))
-
-    sources = [
-        ("University Tuition", "Official university websites (MIT, Stanford, UC Berkeley, CMU, Georgia Tech, UIUC, UT Austin, Purdue, UMich, Texas A&M)", "Verified", "2024-01-15"),
-        ("Living Costs", "Numbeo Cost of Living Database", "Estimated", "2024-01-15"),
-        ("SBI Education Loan", "https://www.sbi.co.in/web/personal-banking/loans/education-loan", "Verified", "2024-01-10"),
-        ("HDFC Education Loan", "https://www.hdfcbank.com/personal/borrow/education-loan", "Verified", "2024-01-10"),
-        ("ICICI Education Loan", "https://www.icicibank.com/personal-banking/loans/education-loan", "Verified", "2024-01-10"),
-        ("Axis Bank Education Loan", "https://www.axisbank.com/retail/loans/education-loan", "Verified", "2024-01-10"),
-        ("PNB Education Loan", "https://www.pnbindia.in/education-loan.html", "Verified", "2024-01-10"),
-    ]
-
-    src_data = [["Data Category", "Source", "Verification", "Date"]]
-    for cat, src, ver, date in sources:
-        src_data.append([cat, src, ver, date])
-
-    table = Table(src_data, colWidths=[1.2*inch, 3.0*inch, 0.8*inch, 1.0*inch])
-    table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), PRIMARY_COLOR),
-        ('TEXTCOLOR', (0, 0), (-1, 0), white),
-        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-        ('FONTSIZE', (0, 0), (-1, 0), 7),
-        ('BOTTOMPADDING', (0, 0), (-1, 0), 5),
-        ('TOPPADDING', (0, 0), (-1, 0), 5),
-        ('BACKGROUND', (0, 1), (-1, -1), LIGHT_GRAY),
-        ('GRID', (0, 0), (-1, -1), 0.5, MEDIUM_GRAY),
-        ('FONTSIZE', (0, 1), (-1, -1), 6),
-        ('TOPPADDING', (0, 1), (-1, -1), 3),
-        ('BOTTOMPADDING', (0, 1), (-1, -1), 3),
-    ]))
-    story.append(table)
-    return story
+def build_source_references(data,styles):
+    from html import escape
+    cost = data["cost_calculation"]
+    return [Paragraph("Data and assumptions",styles["SectionHeader"]),
+        Paragraph("This is a user-supplied projection. Confirm costs with the university and rates with the lender.",styles["BodyText2"]),
+        *[Paragraph(escape(a),styles["BodyText2"]) for a in cost["warnings"]+cost["assumptions"]]]
 
 
 def build_methodology(data, styles):
@@ -827,25 +742,4 @@ def build_disclaimers(styles):
 
 
 def format_currency(amount: str | int | float | Decimal, currency: str = "INR") -> str:
-    try:
-        val = to_decimal(amount)
-        if currency == "INR":
-            if val >= 10000000:
-                return f"₹{val/10000000:.2f} Cr"
-            elif val >= 100000:
-                return f"₹{val/100000:.2f} L"
-            else:
-                return f"₹{val:,.2f}"
-        elif currency == "USD":
-            if val >= 1000000:
-                return f"${val/1000000:.2f}M"
-            elif val >= 1000:
-                return f"${val/1000:.1f}K"
-            else:
-                return f"${val:,.2f}"
-        else:
-            return f"{currency} {val:,.2f}"
-    except Exception:
-        return str(amount)
-    except Exception:
-        return str(amount)
+    return f"{currency} {to_decimal(amount):,.2f}"

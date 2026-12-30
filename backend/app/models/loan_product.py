@@ -18,13 +18,13 @@ if TYPE_CHECKING:
 class LoanProduct(Base):
     __tablename__ = "loan_products"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
     lender_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("lenders.id"), nullable=False)
     product_name: Mapped[str] = mapped_column(String(200), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     min_loan_amount: Mapped[Decimal] = mapped_column(Numeric(19, 4), nullable=False)
     max_loan_amount: Mapped[Decimal] = mapped_column(Numeric(19, 4), nullable=False)
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active", server_default="active")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

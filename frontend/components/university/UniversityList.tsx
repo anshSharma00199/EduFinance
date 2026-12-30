@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Search, Filter, ChevronDown, MapPin, GraduationCap } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Search, ChevronDown, MapPin, GraduationCap } from "lucide-react";
+import {universities as allUniversities} from "@/lib/catalog";
 import { api } from "@/lib/api-client";
 import { University, PaginatedResponse } from "@/types/api";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { LoadingState, ErrorState, EmptyState } from "@/components/common";
-import { formatCurrency } from "@/lib/formatters";
+
 
 export function UniversityList() {
   const [universities, setUniversities] = useState<University[]>([]);
@@ -21,7 +22,9 @@ export function UniversityList() {
   const [total, setTotal] = useState(0);
   const [cities, setCities] = useState<string[]>([]);
 
-  const fetchUniversities = async () => {
+  const serial=useRef(0);
+  const fetchUniversities = useCallback(async () => {
+    const current=++serial.current;
     setLoading(true);
     setError(null);
     try {
@@ -33,42 +36,43 @@ export function UniversityList() {
       if (city) params.append("city", city);
 
       const response = await api.get<PaginatedResponse<University>>(`/universities?${params}`);
+      if(current!==serial.current)return;
       setUniversities(response.items);
       setTotalPages(response.pagination.total_pages);
       setTotal(response.pagination.total);
-    } catch (err) {
+    } catch {
+      if(current!==serial.current)return;
       setError("Failed to load universities. Please try again.");
     } finally {
-      setLoading(false);
+      if(current===serial.current)setLoading(false);
     }
-  };
+  },[page, search, city]);
 
   const fetchCities = async () => {
     try {
-      const response = await api.get<PaginatedResponse<University>>("/universities?page_size=200");
+      const response = {items:await allUniversities()};
       const uniqueCities = [...new Set(response.items.map((u) => u.city))].sort();
       setCities(uniqueCities);
     } catch {
-      // Ignore
+      setError("Unable to load city filters.")
     }
   };
 
   useEffect(() => {
     fetchUniversities();
-    fetchCities();
-  }, [page, search, city]);
 
+  }, [fetchUniversities]);
+
+  useEffect(()=>{fetchCities()},[]);
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setPage(1);
-    fetchUniversities();
   };
 
   const clearFilters = () => {
     setSearch("");
     setCity("");
     setPage(1);
-    fetchUniversities();
   };
 
   if (loading && universities.length === 0) {
@@ -79,16 +83,12 @@ export function UniversityList() {
     return <ErrorState message={error} onRetry={fetchUniversities} />;
   }
 
-  if (universities.length === 0) {
-    return <EmptyState title="No universities found" description="Try adjusting your search or filters." action={{ label: "Clear filters", onClick: clearFilters }} />;
-  }
-
   return (
     <div className="container-main py-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-neutral-900 mb-2">University Directory</h1>
         <p className="text-neutral-600">
-          Browse verified US universities offering graduate programs for Indian students.
+          Browse US universities offering graduate programs for Indian students.
         </p>
       </div>
 
@@ -99,14 +99,14 @@ export function UniversityList() {
             <Input
               placeholder="Search by name or city..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {setSearch(e.target.value);setPage(1)}}
               className="pl-10"
             />
           </div>
           <div>
             <Select
               value={city}
-              onChange={(e) => setCity(e.target.value)}
+              onChange={(e) => {setCity(e.target.value);setPage(1)}}
               placeholder="Filter by city"
               options={[{ value: "", label: "All Cities" }, ...cities.map((c) => ({ value: c, label: c }))]}
             />
@@ -124,6 +124,7 @@ export function UniversityList() {
         </div>
       </form>
 
+      {!universities.length && <EmptyState title="No universities found" description="Try a different name or city."/>}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {universities.map((uni) => (
           <UniversityCard key={uni.id} university={uni} />
@@ -157,7 +158,7 @@ export function UniversityList() {
 
 function UniversityCard({ university }: { university: University }) {
   return (
-    <article className="card p-5 hover:shadow-md transition-shadow group">
+    <article data-testid="university-card" className="card p-5 hover:shadow-md transition-shadow group">
       <div className="flex items-start gap-3">
         <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-100 text-primary-600 flex-shrink-0">
           <GraduationCap className="h-6 w-6" />

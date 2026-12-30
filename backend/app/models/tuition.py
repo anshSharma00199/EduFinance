@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 class TuitionRecord(Base):
     __tablename__ = "tuition_records"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
     course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id"), nullable=False)
     academic_year: Mapped[str] = mapped_column(String(20), nullable=False)
     fee_category: Mapped[str] = mapped_column(String(50), nullable=False)
@@ -28,7 +28,7 @@ class TuitionRecord(Base):
     effective_from: Mapped[date] = mapped_column(Date, nullable=False)
     effective_until: Mapped[date | None] = mapped_column(Date, nullable=True)
     source_record_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("source_records.id"), nullable=True)
-    verification_status: Mapped[str] = mapped_column(String(20), nullable=False, default="unverified")
+    verification_status: Mapped[str] = mapped_column(String(20), nullable=False, default="unverified", server_default="unverified")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     course: Mapped[Course] = relationship(back_populates="tuition_records")

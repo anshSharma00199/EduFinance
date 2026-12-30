@@ -36,6 +36,7 @@ class SourceRecordSchema(BaseModel):
 
 
 class CourseDetailResponse(BaseModel):
+    university_id: UUID
     id: UUID
     name: str
     slug: str

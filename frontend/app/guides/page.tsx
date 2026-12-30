@@ -88,12 +88,9 @@ export default function GuidesPage() {
               </div>
               <div className="flex items-center justify-between pt-4 border-t border-neutral-200">
                 <span className="text-sm text-neutral-500 flex items-center gap-1">
-                  <span className="h-4 w-4" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 fill=%22none%22 viewBox=%220 0 24 24%22 stroke=%22%239ca3af%22 stroke-width=%222%22%3E%3Cpath stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z%22/%3E%3C/svg%3E") }}></span>
                   {guide.readTime}
                 </span>
-                <a href="#" className="text-primary-600 hover:text-primary-700 font-medium text-sm">
-                  Read Guide
-                </a>
+                <details><summary className="cursor-pointer text-primary-700">Read guide</summary><p className="mt-3 text-sm">{advice[guides.indexOf(guide)]}</p></details>
               </div>
             </article>
           ))}
@@ -112,3 +109,12 @@ export default function GuidesPage() {
     </PageContainer>
   );
 }
+const advice = [
+  "Compare total costs over the full program. Ask each school which credits are mandatory and whether summer terms cost extra. Compare graduation outcomes for the same degree and location.",
+  "Ask for a dated repayment schedule including each disbursement. Compare processing fees, rate reset dates and unpaid interest added to principal before choosing a loan.",
+  "Use the bursar’s international rate for your entering class. Add housing, food, insurance, books, fees and travel, checking which items the university already includes.",
+  "Model several months without pay and a weaker rupee. Keep enough liquid savings for those months of rent, essential bills and scheduled payments.",
+  "Track deadlines, award letters and renewal conditions. Count only confirmed amounts and check whether tuition waivers already reduced the invoice.",
+  "Estimate take-home pay after tax. Subtract rent, living costs and EMI, then repeat the calculation with a later start date to estimate the cash cushion you need.",
+  "Avoid mixing annual fees with monthly expenses. Keep each figure in its original currency until conversion and compare the loan total with the sum of scheduled payments."
+];
