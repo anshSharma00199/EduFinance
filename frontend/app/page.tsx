@@ -18,7 +18,7 @@ const features = [
     icon: Calculator,
     title: "Education Cost Calculator",
     description:
-      "Calculate complete tuition and living expenses for US graduate programs using verified university data and realistic growth assumptions.",
+      "Calculate complete tuition and living expenses for US graduate programs using your tuition figures and realistic growth assumptions.",
   },
   {
     icon: DollarSign,
@@ -30,7 +30,7 @@ const features = [
     icon: Search,
     title: "Loan Comparison",
     description:
-      "Compare verified Indian education loan products side-by-side with transparent interest rates, processing fees, and repayment terms.",
+      "Compare sample Indian education loan products side-by-side with transparent interest rates, processing fees, and repayment terms.",
   },
   {
     icon: TrendingUp,
@@ -53,9 +53,9 @@ const features = [
 ];
 
 const stats = [
-  { value: "15+", label: "Verified Universities" },
-  { value: "25+", label: "Graduate Programs" },
-  { value: "5+", label: "Loan Products" },
+  { value: "10", label: "Universities" },
+  { value: "16", label: "Graduate Programs" },
+  { value: "5", label: "Loan Products" },
   { value: "100%", label: "Transparent Calculations" },
 ];
 
@@ -102,7 +102,7 @@ export default function HomePage() {
               </span>
               <span className="flex items-center gap-1.5">
                 <CheckCircle className="h-4 w-4 text-success-600" />
-                Verified data sources
+                Explicit assumptions
               </span>
               <span className="flex items-center gap-1.5">
                 <CheckCircle className="h-4 w-4 text-success-600" />
@@ -179,7 +179,7 @@ export default function HomePage() {
                 icon: GraduationCap,
                 title: "Select University & Course",
                 description:
-                  "Browse verified US universities and graduate programs with official tuition data.",
+                  "Browse US universities and graduate programs and enter your tuition.",
               },
               {
                 step: 2,
@@ -232,11 +232,10 @@ export default function HomePage() {
             <div className="p-6">
               <FileText className="h-10 w-10 mx-auto text-primary-600 mb-4" />
               <h3 className="text-lg font-semibold text-neutral-900 mb-2">
-                Verified Data Sources
+                Review Your Inputs
               </h3>
               <p className="text-neutral-600">
-                All tuition fees and loan terms sourced from official university
-                websites and lender documentation with citations.
+                Use a current university fee schedule and confirm your terms directly with the lender.
               </p>
             </div>
             <div className="p-6">
@@ -271,7 +270,7 @@ export default function HomePage() {
           </h2>
           <p className="text-lg text-primary-100 mb-8 max-w-2xl mx-auto">
             Start your financial planning journey today. No registration required,
-            all calculations performed server-side with verified data.
+            all calculations performed server-side using your inputs.
           </p>
           <Link
             href="/planner"

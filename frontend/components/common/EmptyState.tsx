@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { Search, Plus, FileText } from "lucide-react";
+import { Search, FileText } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
 

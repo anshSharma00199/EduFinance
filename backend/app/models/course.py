@@ -18,16 +18,16 @@ if TYPE_CHECKING:
 class Course(Base):
     __tablename__ = "courses"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
     university_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("universities.id"), nullable=False)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     slug: Mapped[str] = mapped_column(String(250), nullable=False)
     degree_type: Mapped[str] = mapped_column(String(100), nullable=False)
     field_of_study: Mapped[str] = mapped_column(String(100), nullable=False)
     duration_months: Mapped[int] = mapped_column(Integer, nullable=False)
-    study_mode: Mapped[str] = mapped_column(String(50), nullable=False, default="full_time")
-    currency_code: Mapped[str] = mapped_column(String(3), nullable=False, default="USD")
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
+    study_mode: Mapped[str] = mapped_column(String(50), nullable=False, default="full_time", server_default="full_time")
+    currency_code: Mapped[str] = mapped_column(String(3), nullable=False, default="USD", server_default="USD")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active", server_default="active")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

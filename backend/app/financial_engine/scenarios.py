@@ -4,7 +4,6 @@ from typing import Any
 
 from app.financial_engine.cost_calculator import calculate_education_cost
 from app.financial_engine.currency import ExchangeRate
-from app.financial_engine.emi import calculate_emi
 from app.financial_engine.funding_gap import calculate_funding_gap
 from app.financial_engine.money import to_decimal
 from app.financial_engine.roi import calculate_roi
@@ -91,6 +90,8 @@ def simulate_financial_scenario(
             is_percentage=True,
         )
 
+        if base_inputs["exchange_rate"].base_currency == base_inputs["display_currency"]:
+            fx_rate = Decimal(1)
         adjusted_fx = ExchangeRate(
             base_currency=base_inputs["exchange_rate"].base_currency,
             quote_currency=base_inputs["exchange_rate"].quote_currency,
@@ -129,13 +130,6 @@ def simulate_financial_scenario(
         if base_inputs.get("manual_loan_amount"):
             loan_amount = to_decimal(base_inputs["manual_loan_amount"])
 
-        emi_result = calculate_emi(
-            principal=loan_amount,
-            annual_interest_rate=interest_rate,
-            tenure_months=base_inputs["tenure_months"],
-            currency=base_inputs["display_currency"],
-        )
-
         roi_result = calculate_roi(
             education_cost=cost_result.total_cost,
             loan_amount=loan_amount,
@@ -146,14 +140,16 @@ def simulate_financial_scenario(
             employment_delay_months=max(0, employment_delay),
             currency=base_inputs["display_currency"],
             study_duration_months=base_inputs["duration_months"],
+            moratorium_months=base_inputs.get("moratorium_months",0),
+            interest_during_moratorium=base_inputs.get("interest_during_moratorium","capitalized"),
         )
 
         results[scenario_name] = ScenarioResult(
             scenario_name=scenario_name,
             total_cost=cost_result.total_cost,
             funding_gap=funding_result.funding_gap,
-            monthly_emi=emi_result.emi,
-            total_repayment=emi_result.total_repayment,
+            monthly_emi=roi_result.monthly_emi,
+            total_repayment=roi_result.total_repayment,
             monthly_surplus=roi_result.estimated_monthly_surplus,
             break_even_month=roi_result.break_even_month,
             assumptions=cost_result.assumptions + funding_result.assumptions if hasattr(funding_result, 'assumptions') else cost_result.assumptions,

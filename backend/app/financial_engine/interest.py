@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING
+
+from dateutil.relativedelta import relativedelta
 
 from app.financial_engine.constants import DAYS_PER_YEAR_365
 from app.financial_engine.loan_models import CapitalizationMethod, InterestAccrualMethod, LoanTerms
@@ -72,7 +73,7 @@ def calculate_moratorium_interest(
     ]
 
     monthly_rate = calculate_monthly_rate(terms.annual_interest_rate, terms.interest_accrual_method)
-    moratorium_end_date = date.today()
+    moratorium_end_date = min(d.disbursement_date for d in disbursement_schedule.disbursements) + relativedelta(months=terms.moratorium_months)
 
     total_interest = Decimal("0")
     for disb in disbursement_schedule.disbursements:
@@ -87,19 +88,16 @@ def calculate_moratorium_interest(
     capitalized = Decimal("0")
     if terms.capitalization_method == CapitalizationMethod.AT_MORATORIUM_END:
         capitalized = total_interest
-    elif terms.capitalization_method == CapitalizationMethod.MONTHLY:
+    elif terms.capitalization_method in (CapitalizationMethod.MONTHLY, CapitalizationMethod.QUARTERLY):
+        interval = 3 if terms.capitalization_method == CapitalizationMethod.QUARTERLY else 1
         for disb in disbursement_schedule.disbursements:
-            months = terms.moratorium_months
-            if months > 0:
-                interest = calculate_monthly_compounded_interest(disb.amount, monthly_rate, months)
-                capitalized = safe_add(capitalized, interest)
-    elif terms.capitalization_method == CapitalizationMethod.QUARTERLY:
-        quarters = terms.moratorium_months // 3
-        for disb in disbursement_schedule.disbursements:
-            if quarters > 0:
-                quarterly_rate = terms.annual_interest_rate / Decimal("4")
-                interest = calculate_monthly_compounded_interest(disb.amount, quarterly_rate, quarters * 3)
-                capitalized = safe_add(capitalized, interest)
+            delta = relativedelta(moratorium_end_date, disb.interest_start_date)
+            months = max(0, delta.years * 12 + delta.months)
+            periods, remainder = divmod(months, interval)
+            rate = disb.applicable_rate / 12
+            factor = (1 + interval * rate) ** periods * (1 + remainder * rate)
+            capitalized += disb.amount * (factor - 1)
+        total_interest = capitalized
 
     remaining_principal = safe_add(terms.principal, capitalized)
 
@@ -107,6 +105,6 @@ def calculate_moratorium_interest(
         total_interest=quantize_money(total_interest, terms.currency),
         capitalized_interest=quantize_money(capitalized, terms.currency),
         remaining_principal=quantize_money(remaining_principal, terms.currency),
-        monthly_rate=quantize_money(monthly_rate, terms.currency),
+        monthly_rate=monthly_rate,
         assumptions=assumptions,
     )

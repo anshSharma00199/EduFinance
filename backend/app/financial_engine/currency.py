@@ -31,12 +31,21 @@ class ConvertedAmount:
 def convert_currency(
     amount: Decimal,
     exchange_rate: ExchangeRate,
-    target_currency: str | None = None
+    target_currency: str | None = None,
+    *,
+    source_currency: str | None = None,
 ) -> ConvertedAmount:
     if target_currency is None:
         target_currency = exchange_rate.quote_currency
 
-    if exchange_rate.base_currency == target_currency:
+    source = source_currency or exchange_rate.base_currency
+    if source == target_currency:
+        converted = amount
+    elif source == exchange_rate.quote_currency and target_currency == exchange_rate.base_currency:
+        converted = amount / exchange_rate.rate
+    elif source != exchange_rate.base_currency:
+        raise ValueError("Cannot convert source currency")
+    elif exchange_rate.base_currency == target_currency:
         converted = amount
     elif exchange_rate.quote_currency == target_currency:
         converted = amount * exchange_rate.rate
@@ -48,7 +57,7 @@ def convert_currency(
 
     return ConvertedAmount(
         original_amount=amount,
-        original_currency=exchange_rate.base_currency,
+        original_currency=source,
         converted_amount=quantize_money(converted, target_currency),
         display_currency=target_currency,
         exchange_rate=exchange_rate,
@@ -61,7 +70,7 @@ def convert_with_rate(
     to_currency: str,
     rate: Decimal,
     provider: str = "manual",
-    observed_at: str = ""
+    observed_at: str = "",
 ) -> ConvertedAmount:
     fx = ExchangeRate(
         base_currency=from_currency,

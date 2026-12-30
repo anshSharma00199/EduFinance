@@ -201,3 +201,11 @@
     }
   }
 }
+/* Long university names and currency amounts must fit compact displays. */
+main { overflow-wrap: anywhere; }
+input, select, fieldset, .card { min-width: 0; }
+select { max-width: 100%; }
+td, th { white-space: nowrap; }
+@media (max-width: 640px) {
+  .btn { white-space: normal; text-align: center; }
+}

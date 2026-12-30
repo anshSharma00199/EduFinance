@@ -16,11 +16,11 @@ if TYPE_CHECKING:
 class Lender(Base):
     __tablename__ = "lenders"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
     name: Mapped[str] = mapped_column(String(200), nullable=False, unique=True)
     country: Mapped[str] = mapped_column(String(100), nullable=False)
     website_url: Mapped[str] = mapped_column(String(500), nullable=False)
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active", server_default="active")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     loan_products: Mapped[list[LoanProduct]] = relationship(back_populates="lender", cascade="all, delete-orphan")

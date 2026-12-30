@@ -7,9 +7,6 @@ from dateutil.relativedelta import relativedelta
 from app.financial_engine.emi import calculate_emi
 from app.financial_engine.money import (
     quantize_money,
-    safe_add,
-    safe_multiply,
-    safe_subtract,
     to_decimal,
 )
 
@@ -58,21 +55,12 @@ def generate_amortization_schedule(
         payment_date = start_date + relativedelta(months=period - 1)
         opening_balance = balance
 
-        if period == tenure_months:
-            interest_component = quantize_money(safe_multiply(opening_balance, monthly_rate), currency)
-            principal_component = opening_balance
-            actual_emi = safe_add(interest_component, principal_component)
-            closing_balance = Decimal("0")
-        else:
-            interest_component = quantize_money(safe_multiply(opening_balance, monthly_rate), currency)
-            principal_component = quantize_money(emi - interest_component, currency)
-            if principal_component < 0:
-                principal_component = Decimal("0")
-                interest_component = emi
-            closing_balance = safe_subtract(opening_balance, principal_component)
-            if closing_balance < Decimal("0.01"):
-                closing_balance = Decimal("0")
-            actual_emi = emi
+        interest_component = quantize_money(opening_balance * monthly_rate, currency)
+        principal_component = opening_balance if period == tenure_months else min(
+            opening_balance, max(Decimal(0), emi - interest_component)
+        )
+        closing_balance = opening_balance - principal_component
+        actual_emi = principal_component + interest_component
 
         entries.append(
             AmortizationEntry(

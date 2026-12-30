@@ -34,9 +34,7 @@ def create_error_response(
 
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(EduFinanceError)
-    async def edufinance_error_handler(
-        request: Request, exc: EduFinanceError
-    ) -> JSONResponse:
+    async def edufinance_error_handler(request: Request, exc: EduFinanceError) -> JSONResponse:
         request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
         return create_error_response(
             code=exc.code,
@@ -59,7 +57,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             code="VALIDATION_ERROR",
             message="Request validation failed",
             details={"errors": errors},
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=422,
             request_id=request_id,
         )
 
@@ -76,27 +74,22 @@ def register_exception_handlers(app: FastAPI) -> None:
             code="VALIDATION_ERROR",
             message="Data validation failed",
             details={"errors": errors},
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=422,
             request_id=request_id,
         )
 
     @app.exception_handler(IntegrityError)
-    async def integrity_error_handler(
-        request: Request, exc: IntegrityError
-    ) -> JSONResponse:
+    async def integrity_error_handler(request: Request, exc: IntegrityError) -> JSONResponse:
         request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
         return create_error_response(
             code="DATABASE_INTEGRITY_ERROR",
             message="Database constraint violation",
-            details={"constraint": str(exc.orig) if exc.orig else "unknown"},
             status_code=status.HTTP_409_CONFLICT,
             request_id=request_id,
         )
 
     @app.exception_handler(SQLAlchemyError)
-    async def sqlalchemy_error_handler(
-        request: Request, exc: SQLAlchemyError
-    ) -> JSONResponse:
+    async def sqlalchemy_error_handler(request: Request, exc: SQLAlchemyError) -> JSONResponse:
         request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
         return create_error_response(
             code="DATABASE_ERROR",
@@ -107,9 +100,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(Exception)
-    async def generic_error_handler(
-        request: Request, exc: Exception
-    ) -> JSONResponse:
+    async def generic_error_handler(request: Request, exc: Exception) -> JSONResponse:
         request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
         return create_error_response(
             code="INTERNAL_SERVER_ERROR",

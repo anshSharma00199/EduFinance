@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+
 import { PageContainer } from "@/components/layout/PageContainer";
 import { UniversityDetail } from "@/components/university/UniversityDetail";
 

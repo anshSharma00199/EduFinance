@@ -1,3 +1,5 @@
+> **Earlier design reference.** Some examples and targets differ from current behavior. See the [running instructions and API units](../README.md) and [verification record](../VERIFICATION.md). For current payloads, use the development API at /docs.
+
 # Financial Formulas Reference
 
 This document describes all mathematical formulas used in the EduFinance AI financial engine. All calculations use Python `Decimal` with explicit precision handling.

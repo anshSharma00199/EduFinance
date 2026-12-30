@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 class Report(Base):
     __tablename__ = "reports"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
     financial_plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("financial_plans.id"), nullable=False)
     report_version: Mapped[str] = mapped_column(String(20), nullable=False)
     report_storage_key: Mapped[str] = mapped_column(String(500), nullable=False)

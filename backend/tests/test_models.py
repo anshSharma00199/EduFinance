@@ -13,7 +13,7 @@ from app.models.university import University
 
 
 class TestCountryModel:
-    def test_create_country(self, test_session):
+    async def test_create_country(self, test_session):
         country = Country(
             id=uuid.uuid4(),
             name="Test Country",
@@ -21,12 +21,12 @@ class TestCountryModel:
             currency_code="TST",
         )
         test_session.add(country)
-        test_session.commit()
+        await test_session.commit()
         assert country.id is not None
 
 
 class TestUniversityModel:
-    def test_create_university(self, test_session):
+    async def test_create_university(self, test_session):
         country = Country(
             id=uuid.uuid4(),
             name="Test Country",
@@ -34,7 +34,7 @@ class TestUniversityModel:
             currency_code="TST",
         )
         test_session.add(country)
-        test_session.commit()
+        await test_session.commit()
 
         uni = University(
             id=uuid.uuid4(),
@@ -45,13 +45,13 @@ class TestUniversityModel:
             website_url="https://test.edu",
         )
         test_session.add(uni)
-        test_session.commit()
+        await test_session.commit()
         assert uni.id is not None
         assert uni.slug == "test-university"
 
 
 class TestCourseModel:
-    def test_create_course(self, test_session):
+    async def test_create_course(self, test_session):
         country = Country(
             id=uuid.uuid4(),
             name="Test Country",
@@ -59,7 +59,7 @@ class TestCourseModel:
             currency_code="TST",
         )
         test_session.add(country)
-        test_session.commit()
+        await test_session.commit()
 
         uni = University(
             id=uuid.uuid4(),
@@ -70,7 +70,7 @@ class TestCourseModel:
             website_url="https://test.edu",
         )
         test_session.add(uni)
-        test_session.commit()
+        await test_session.commit()
 
         course = Course(
             id=uuid.uuid4(),
@@ -82,13 +82,13 @@ class TestCourseModel:
             duration_months=24,
         )
         test_session.add(course)
-        test_session.commit()
+        await test_session.commit()
         assert course.id is not None
         assert course.duration_months == 24
 
 
 class TestTuitionRecord:
-    def test_create_tuition(self, test_session):
+    async def test_create_tuition(self, test_session):
         country = Country(
             id=uuid.uuid4(),
             name="Test Country",
@@ -96,7 +96,7 @@ class TestTuitionRecord:
             currency_code="TST",
         )
         test_session.add(country)
-        test_session.commit()
+        await test_session.commit()
 
         uni = University(
             id=uuid.uuid4(),
@@ -107,7 +107,7 @@ class TestTuitionRecord:
             website_url="https://test.edu",
         )
         test_session.add(uni)
-        test_session.commit()
+        await test_session.commit()
 
         course = Course(
             id=uuid.uuid4(),
@@ -119,7 +119,7 @@ class TestTuitionRecord:
             duration_months=24,
         )
         test_session.add(course)
-        test_session.commit()
+        await test_session.commit()
 
         tuition = TuitionRecord(
             id=uuid.uuid4(),
@@ -133,12 +133,12 @@ class TestTuitionRecord:
             effective_until=date(2025, 12, 31),
         )
         test_session.add(tuition)
-        test_session.commit()
+        await test_session.commit()
         assert tuition.amount == Decimal("50000.0000")
 
 
 class TestLivingCostRecord:
-    def test_create_living_cost(self, test_session):
+    async def test_create_living_cost(self, test_session):
         country = Country(
             id=uuid.uuid4(),
             name="Test Country",
@@ -146,7 +146,7 @@ class TestLivingCostRecord:
             currency_code="TST",
         )
         test_session.add(country)
-        test_session.commit()
+        await test_session.commit()
 
         living = LivingCostRecord(
             id=uuid.uuid4(),
@@ -161,12 +161,12 @@ class TestLivingCostRecord:
             effective_until=date(2025, 12, 31),
         )
         test_session.add(living)
-        test_session.commit()
+        await test_session.commit()
         assert living.amount == Decimal("1000.0000")
 
 
 class TestLenderModel:
-    def test_create_lender(self, test_session):
+    async def test_create_lender(self, test_session):
         lender = Lender(
             id=uuid.uuid4(),
             name="Test Bank",
@@ -174,12 +174,12 @@ class TestLenderModel:
             website_url="https://testbank.com",
         )
         test_session.add(lender)
-        test_session.commit()
+        await test_session.commit()
         assert lender.name == "Test Bank"
 
 
 class TestLoanProductModel:
-    def test_create_loan_product(self, test_session):
+    async def test_create_loan_product(self, test_session):
         lender = Lender(
             id=uuid.uuid4(),
             name="Test Bank",
@@ -187,7 +187,7 @@ class TestLoanProductModel:
             website_url="https://testbank.com",
         )
         test_session.add(lender)
-        test_session.commit()
+        await test_session.commit()
 
         product = LoanProduct(
             id=uuid.uuid4(),
@@ -198,12 +198,12 @@ class TestLoanProductModel:
             max_loan_amount=Decimal("10000000.0000"),
         )
         test_session.add(product)
-        test_session.commit()
+        await test_session.commit()
         assert product.min_loan_amount == Decimal("100000.0000")
 
 
 class TestLoanTermVersion:
-    def test_create_loan_term(self, test_session):
+    async def test_create_loan_term(self, test_session):
         lender = Lender(
             id=uuid.uuid4(),
             name="Test Bank",
@@ -211,7 +211,7 @@ class TestLoanTermVersion:
             website_url="https://testbank.com",
         )
         test_session.add(lender)
-        test_session.commit()
+        await test_session.commit()
 
         product = LoanProduct(
             id=uuid.uuid4(),
@@ -222,7 +222,7 @@ class TestLoanTermVersion:
             max_loan_amount=Decimal("10000000.0000"),
         )
         test_session.add(product)
-        test_session.commit()
+        await test_session.commit()
 
         term = LoanTermVersion(
             id=uuid.uuid4(),
@@ -240,5 +240,5 @@ class TestLoanTermVersion:
             effective_from=date(2024, 1, 1),
         )
         test_session.add(term)
-        test_session.commit()
+        await test_session.commit()
         assert term.interest_rate_min == Decimal("9.50")

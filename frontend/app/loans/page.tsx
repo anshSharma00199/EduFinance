@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Search, Filter, ChevronRight, Building2, Percent, CreditCard, Calendar, Shield } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { ChevronRight, Building2, Shield } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { LoadingState, ErrorState, EmptyState, SourceDisclosure } from "@/components/common";
+import { LoadingState, ErrorState, EmptyState } from "@/components/common";
 import { api } from "@/lib/api-client";
-import { formatCurrency, formatNumber } from "@/lib/formatters";
+import { formatCurrency } from "@/lib/formatters";
 import { LoanProduct } from "@/types/api";
 
 export default function LoansPage() {
@@ -20,7 +20,17 @@ export default function LoansPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
-  const fetchLoans = async () => {
+  useEffect(()=>{
+   if(new URLSearchParams(location.search).get("resume")!=="gap")return;
+   const stored=sessionStorage.getItem("loan-gap");
+   if(stored){
+     const gap=JSON.parse(stored);
+     setAmount(gap.amount);setCurrency(gap.currency);sessionStorage.removeItem("loan-gap");
+   }
+  },[]);
+  const serial=useRef(0);
+  const fetchLoans = useCallback(async () => {
+    const current=++serial.current;
     setLoading(true);
     setError(null);
     try {
@@ -31,24 +41,25 @@ export default function LoansPage() {
       if (amount) params.append("amount", amount);
       if (currency) params.append("currency", currency);
 
-      const response = await api.get(`/loans/products?${params}`);
+      const response = await api.get<import("@/types/api").PaginatedResponse<LoanProduct>>(`/loans/products?${params}`);
+      if(current!==serial.current)return;
       setLoans(response.items);
       setTotalPages(response.pagination.total_pages);
-    } catch (err) {
+    } catch {
+      if(current!==serial.current)return;
       setError("Failed to load loan products. Please try again.");
     } finally {
-      setLoading(false);
+      if(current===serial.current)setLoading(false);
     }
-  };
+  },[page, amount, currency]);
 
   useEffect(() => {
     fetchLoans();
-  }, [page, amount, currency]);
+  }, [fetchLoans]);
 
   const handleFilter = (e: React.FormEvent) => {
     e.preventDefault();
     setPage(1);
-    fetchLoans();
   };
 
   if (loading && loans.length === 0) {
@@ -71,20 +82,6 @@ export default function LoansPage() {
     );
   }
 
-  if (loans.length === 0) {
-    return (
-      <PageContainer>
-        <div className="container-main py-12">
-          <EmptyState
-            title="No loan products found"
-            description="Try adjusting your filters or search criteria."
-            action={{ label: "Clear filters", onClick: () => { setAmount(""); setCurrency("INR"); fetchLoans(); }}}
-          />
-        </div>
-      </PageContainer>
-    );
-  }
-
   return (
     <PageContainer>
       <div className="container-main py-8">
@@ -94,7 +91,7 @@ export default function LoansPage() {
             Education Loan Comparison
           </h1>
           <p className="text-neutral-600">
-            Compare verified Indian education loan products side-by-side. All terms sourced from official lender documentation.
+            Indicative terms from sample data. Confirm current rates and conditions with the lender.
           </p>
         </div>
 
@@ -106,14 +103,14 @@ export default function LoansPage() {
                 type="number"
                 placeholder="e.g., 1000000"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                step="any" min="0" onChange={(e) => {setAmount(e.target.value);setPage(1)}}
               />
             </div>
             <div>
               <label className="label">Currency</label>
               <Select
                 value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
+                onChange={(e) => {setCurrency(e.target.value);setPage(1)}}
                 options={[
                   { value: "INR", label: "INR (₹)" },
                   { value: "USD", label: "USD ($)" },
@@ -123,7 +120,7 @@ export default function LoansPage() {
             <div className="flex items-end gap-2">
               <Button type="submit">Filter</Button>
               {(amount || currency !== "INR") && (
-                <Button type="button" variant="outline" onClick={() => { setAmount(""); setCurrency("INR"); fetchLoans(); }}>
+                <Button type="button" variant="outline" onClick={() => { setAmount(""); setCurrency("INR");setPage(1); }}>
                   Clear
                 </Button>
               )}
@@ -131,6 +128,7 @@ export default function LoansPage() {
           </div>
         </form>
 
+        {!loans.length && <EmptyState title="No matching loans" description="Change the currency or amount to try again."/>}
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
@@ -174,7 +172,7 @@ export default function LoansPage() {
                   </td>
                   <td className="px-4 py-3 text-center">
                     {loan.latest_term?.collateral_requirement ? (
-                      <Shield className="h-5 w-5 text-warning-600 mx-auto" title={loan.latest_term.collateral_requirement} />
+                      <Shield className="h-5 w-5 text-warning-600 mx-auto" aria-label={loan.latest_term.collateral_requirement} />
                     ) : (
                       <span className="text-neutral-400">—</span>
                     )}
@@ -226,9 +224,9 @@ export default function LoansPage() {
         <div className="mt-8 p-4 bg-neutral-50 rounded-lg">
           <h3 className="font-medium text-neutral-900 mb-2">Important Notes</h3>
           <ul className="text-sm text-neutral-600 space-y-1">
-            <li>• All loan terms sourced from official lender websites and documentation as of verification date.</li>
+            <li>• Check the lender’s current fee schedule before applying.</li>
             <li>• Interest rates are floating and linked to MCLR/RLLR. Actual rates may vary.</li>
-            <li>• Processing fees include applicable taxes (GST).</li>
+            <li>• Ask whether the quoted fee includes taxes.</li>
             <li>• Collateral requirements vary by loan amount and co-applicant profile.</li>
             <li>• Moratorium typically includes course period plus 6-12 months.</li>
             <li>• EduFinance AI is not a lender. Contact lenders directly for current terms and applications.</li>

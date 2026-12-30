@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Numeric, String
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Numeric, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 class LoanTermVersion(Base):
     __tablename__ = "loan_term_versions"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
     loan_product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("loan_products.id"), nullable=False)
     interest_rate_min: Mapped[Decimal] = mapped_column(Numeric(9, 6), nullable=False)
     interest_rate_max: Mapped[Decimal] = mapped_column(Numeric(9, 6), nullable=False)
@@ -33,7 +33,7 @@ class LoanTermVersion(Base):
     effective_from: Mapped[date] = mapped_column(Date, nullable=False)
     effective_until: Mapped[date | None] = mapped_column(Date, nullable=True)
     source_record_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("source_records.id"), nullable=True)
-    verification_status: Mapped[str] = mapped_column(String(20), nullable=False, default="unverified")
+    verification_status: Mapped[str] = mapped_column(String(20), nullable=False, default="unverified", server_default="unverified")
 
     loan_product: Mapped[LoanProduct] = relationship(back_populates="terms")
     source_record: Mapped[SourceRecord | None] = relationship()

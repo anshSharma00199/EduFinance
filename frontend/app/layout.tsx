@@ -1,12 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-inter",
-});
 
 export const metadata: Metadata = {
   title: {
@@ -37,53 +31,15 @@ export const metadata: Metadata = {
     title: "EduFinance AI - Education Financial Intelligence Platform",
     description:
       "Plan your international education finances with confidence. Calculate costs, compare loans, and simulate repayment scenarios.",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "EduFinance AI",
-      },
-    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "EduFinance AI",
     description:
       "Plan your international education finances with confidence.",
-    images: ["/og-image.png"],
-  },
-  verification: {
-    google: "google-site-verification-code",
   },
 };
-
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
-  ],
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 5,
-};
-
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <html lang="en" className={`${inter.variable} font-sans`}>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-      </head>
-      <body className="min-h-screen bg-neutral-50">{children}</body>
-    </html>
-  );
+export const viewport: Viewport = {width:"device-width",initialScale:1,themeColor:"#ffffff"};
+export default function RootLayout({children}:{children:React.ReactNode}){
+  return <html lang="en" className="font-sans"><body className="min-h-screen bg-neutral-50">{children}</body></html>
 }

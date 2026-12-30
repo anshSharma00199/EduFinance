@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { notFound } from "next/navigation";
+import { useEffect, useState, useCallback } from "react";
+
 import { MapPin, Globe, GraduationCap, Calendar, DollarSign, ExternalLink } from "lucide-react";
 import { api } from "@/lib/api-client";
-import { formatCurrency } from "@/lib/formatters";
+
 import { University, Course } from "@/types/api";
-import { LoadingState, ErrorState, EmptyState, SourceDisclosure } from "@/components/common";
-import { Button } from "@/components/ui/Button";
-import { SourceRecordSchema } from "@/types/api";
+import { LoadingState, ErrorState, EmptyState } from "@/components/common";
+
 
 interface UniversityDetailProps {
   slug: string;
@@ -20,29 +19,28 @@ export function UniversityDetail({ slug }: UniversityDetailProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchUniversity();
-  }, [slug]);
 
-  const fetchUniversity = async () => {
+
+  const fetchUniversity = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await api.get(`/universities?search=${slug}&page_size=1`);
+      const response = await api.get<{items:University[]}>(`/universities?slug=${encodeURIComponent(slug)}&page_size=1`);
       const uni = response.items.find((u: University) => u.slug === slug);
       if (!uni) {
         throw new Error("University not found");
       }
       setUniversity(uni);
-      const detailResponse = await api.get(`/universities/${uni.id}`);
+      const detailResponse = await api.get<{courses:Course[]}>(`/universities/${uni.id}`);
       setCourses(detailResponse.courses || []);
     } catch (err: any) {
       setError(err.message || "University not found");
     } finally {
       setLoading(false);
     }
-  };
+  },[slug]);
 
+  useEffect(()=>{fetchUniversity()},[fetchUniversity]);
   if (loading) {
     return <LoadingState text="Loading university details..." />;
   }
@@ -112,10 +110,7 @@ export function UniversityDetail({ slug }: UniversityDetailProps) {
 
       <div className="card p-6">
         <h2 className="text-lg font-semibold text-neutral-900 mb-4">Data Sources</h2>
-        <SourceDisclosure
-          sources={[]}
-          compact
-        />
+        <p>Check the official university website for current tuition and program requirements.</p>
       </div>
     </div>
   );

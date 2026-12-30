@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -16,11 +17,11 @@ if TYPE_CHECKING:
 class FinancialScenario(Base):
     __tablename__ = "financial_scenarios"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
     financial_plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("financial_plans.id"), nullable=False)
     scenario_name: Mapped[str] = mapped_column(String(50), nullable=False)
-    assumptions: Mapped[dict] = mapped_column(JSON, nullable=False)
-    results: Mapped[dict] = mapped_column(JSON, nullable=False)
+    assumptions: Mapped[dict] = mapped_column(JSON().with_variant(JSONB(),"postgresql"), nullable=False)
+    results: Mapped[dict] = mapped_column(JSON().with_variant(JSONB(),"postgresql"), nullable=False)
     calculation_version: Mapped[str] = mapped_column(String(20), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

@@ -1,3 +1,6 @@
+from uuid import UUID
+
+
 class EduFinanceError(Exception):
     def __init__(
         self,
@@ -24,7 +27,7 @@ class ValidationError(EduFinanceError):
 
 
 class NotFoundError(EduFinanceError):
-    def __init__(self, resource: str, identifier: str | int):
+    def __init__(self, resource: str, identifier: str | int | UUID):
         super().__init__(
             code="NOT_FOUND",
             message=f"{resource} not found",

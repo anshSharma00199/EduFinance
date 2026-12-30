@@ -1,4 +1,3 @@
-import asyncio
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -26,14 +25,7 @@ from app.models import (
 )
 
 
-@pytest.fixture(scope="session")
-def event_loop():
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-
-@pytest.fixture(scope="session")
+@pytest.fixture
 async def test_engine():
     engine = create_async_engine(
         "sqlite+aiosqlite:///:memory:",
@@ -260,7 +252,7 @@ async def seed_test_data(session):
             currency="USD",
             billing_period="annual",
             effective_from=date(2024, 1, 1),
-            effective_until=date(2025, 12, 31),
+            effective_until=None,
             verification_status="verified",
         ))
     session.add_all(tuition_records)
@@ -357,7 +349,7 @@ async def seed_test_data(session):
             id=uuid.uuid4(),
             country_id=usa.id,
             effective_from=date(2024, 1, 1),
-            effective_until=date(2025, 12, 31),
+            effective_until=None,
             source_record_id=None,
             verification_status="estimated",
             **lc_data,

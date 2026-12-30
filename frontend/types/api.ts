@@ -91,7 +91,7 @@ export interface LoanProduct {
   status: string;
   created_at: string;
   updated_at: string;
-  lender?: Lender;
+  lender: Lender;
   latest_term?: LoanTermVersion;
 }
 
@@ -187,6 +187,8 @@ export interface CostBreakdownItem {
 }
 
 export interface EducationCostResponse {
+  request_inputs: EducationCostRequest & {annual_tuition?:string;monthly_living_cost?:string};
+  base_tuition: string; monthly_living_cost: string; duration_months: number; course_id: string;
   calculation_id: string;
   currency: string;
   destination_currency: string;
@@ -213,6 +215,7 @@ export interface FundingGapRequest {
 }
 
 export interface FundingGapResponse {
+  breakdown: Record<string,string>;
   total_cost: string;
   confirmed_funding: string;
   funding_gap: string;
@@ -348,6 +351,7 @@ export interface ReportGenerationRequest {
 }
 
 export interface ReportResponse {
+  access_token: string;
   report_id: string;
   status: "generating" | "completed" | "failed";
   download_url: string | null;

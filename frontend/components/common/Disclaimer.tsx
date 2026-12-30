@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { AlertTriangle, Info } from "lucide-react";
+import { Info } from "lucide-react";
 
 interface DisclaimerProps {
   children?: React.ReactNode;

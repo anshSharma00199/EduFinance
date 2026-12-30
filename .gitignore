@@ -72,3 +72,7 @@ storage/reports/*.pdf
 .eslintcache
 .vercel
 .netlify
+frontend/test-results/
+frontend/playwright-report/
+
+/backend/storage/reports/*.pdf

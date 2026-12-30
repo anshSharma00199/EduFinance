@@ -12,12 +12,14 @@ interface PlannerStepperProps {
   steps: Step[];
   currentStep: string;
   completedSteps: string[];
+  onSelect?: (index:number)=>void;
   className?: string;
 }
 
 export function PlannerStepper({
   steps,
   currentStep,
+  onSelect,
   completedSteps,
   className,
 }: PlannerStepperProps) {
@@ -52,12 +54,13 @@ export function PlannerStepper({
                     step.disabled && "opacity-50 cursor-not-allowed"
                   )}
                   disabled={step.disabled}
+                  aria-label={"Go to "+step.label} onClick={()=>onSelect?.(index)}
                   aria-current={isActive ? "step" : undefined}
                 >
                   {isCompleted ? <Check className="h-4 w-4" /> : index + 1}
                 </button>
               </div>
-              <span className={cn("stepper-label", isActive && "font-medium text-primary-700", isCompleted && "text-success-700")}>
+              <span className={cn("stepper-label hidden md:block", isActive && "font-medium text-primary-700", isCompleted && "text-success-700")}>
                 {step.label}
               </span>
             </li>

@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 class Country(Base):
     __tablename__ = "countries"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid())
     name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
     iso_code: Mapped[str] = mapped_column(String(3), nullable=False, unique=True)
     currency_code: Mapped[str] = mapped_column(String(3), nullable=False)

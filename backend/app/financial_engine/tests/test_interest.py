@@ -119,13 +119,15 @@ class TestCalculateMoratoriumInterest:
         assert result.remaining_principal == loan_terms.principal + result.capitalized_interest
 
     def test_monthly_capitalization(self, loan_terms, disbursement_schedule):
-        loan_terms.capitalization_method = CapitalizationMethod.MONTHLY
+        from dataclasses import replace
+        loan_terms = replace(loan_terms, capitalization_method=CapitalizationMethod.MONTHLY)
         result = calculate_moratorium_interest(loan_terms, disbursement_schedule)
         assert result.capitalized_interest > 0
         assert result.remaining_principal == loan_terms.principal + result.capitalized_interest
 
     def test_no_capitalization(self, loan_terms, disbursement_schedule):
-        loan_terms.capitalization_method = CapitalizationMethod.NONE
+        from dataclasses import replace
+        loan_terms = replace(loan_terms, capitalization_method=CapitalizationMethod.NONE)
         result = calculate_moratorium_interest(loan_terms, disbursement_schedule)
         assert result.capitalized_interest == Decimal("0")
         assert result.remaining_principal == loan_terms.principal

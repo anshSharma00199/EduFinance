@@ -54,6 +54,8 @@ def calculate_tuition_projection(
     growth = to_decimal(annual_growth_rate)
 
     payments = project_tuition(base, growth, academic_years, billing_period)
+    if billing_period == BillingPeriod.ANNUAL and duration_months % 12:
+        payments[-1] = quantize_money(payments[-1] * (duration_months % 12) / 12, currency)
     total = calculate_total_tuition(payments)
 
     projections = []
@@ -71,6 +73,9 @@ def calculate_tuition_projection(
             year_payments = payments[payment_idx:payment_idx + 4]
             payment_idx += 4
 
+        elif billing_period == BillingPeriod.MONTHLY:
+            year_payments = payments[payment_idx:payment_idx+12]
+            payment_idx += 12
         year_total = Decimal("0")
         for p in year_payments:
             year_total = safe_add(year_total, p)

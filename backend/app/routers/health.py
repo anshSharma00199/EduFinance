@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,15 +8,15 @@ router = APIRouter()
 
 
 @router.get("/health")
-async def health_check():
+async def health_check() -> dict[str, str]:
     return {"status": "healthy", "service": "edufinance-api"}
 
 
 @router.get("/health/db")
-async def database_health_check(db: AsyncSession = Depends(get_db)):
+async def database_health_check(db: AsyncSession = Depends(get_db)) -> dict[str, str]:
     try:
         result = await db.execute(text("SELECT 1"))
         result.scalar()
         return {"status": "healthy", "database": "connected"}
     except Exception as e:
-        return {"status": "unhealthy", "database": "disconnected", "error": str(e)}
+        raise HTTPException(503, "Database unavailable") from e

@@ -4,12 +4,12 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Calculator, Download, FileText, AlertTriangle } from "lucide-react";
+import { Calculator, AlertTriangle } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { LoadingState, ErrorState, FinancialDisclaimer } from "@/components/common";
+import { ErrorState, FinancialDisclaimer } from "@/components/common";
 import { api } from "@/lib/api-client";
 import { formatCurrency } from "@/lib/formatters";
 import { LoanCalculationResponse, AmortizationEntry } from "@/types/api";
@@ -34,9 +34,8 @@ export default function EducationLoanEMICalculatorPage() {
   const {
     register,
     handleSubmit,
-    watch,
     formState: { errors },
-  } = useForm<EMIFormData>({
+  } = useForm<z.input<typeof emiSchema>, unknown, EMIFormData>({
     resolver: zodResolver(emiSchema),
     defaultValues: {
       principal: "4000000",
@@ -55,8 +54,8 @@ export default function EducationLoanEMICalculatorPage() {
       const response = await api.post<LoanCalculationResponse>("/calculations/loan", data);
       setResult(response);
       setShowSchedule(false);
-    } catch (err: any) {
-      setError(err.message || "Calculation failed. Please check your inputs.");
+    } catch (err) {
+      setError(err instanceof Error?err.message: "Calculation failed. Please check your inputs.");
     } finally {
       setLoading(false);
     }
@@ -80,14 +79,14 @@ export default function EducationLoanEMICalculatorPage() {
         <div className="grid gap-8">
           <div className="card p-6">
             <h2 className="text-lg font-semibold text-neutral-900 mb-6">Loan Parameters</h2>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            <form onChange={()=>{setResult(null);setError(null)}} onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
                   <label htmlFor="principal" className="label">Loan Principal *</label>
                   <Input
                     id="principal"
                     type="number"
-                    step="1000"
+                    step="0.01"
                     {...register("principal")}
                     error={errors.principal?.message}
                     placeholder="e.g., 4000000"
@@ -157,7 +156,7 @@ export default function EducationLoanEMICalculatorPage() {
                 </p>
               </div>
 
-              {error && <ErrorState message={error} inline />}
+              {error && <ErrorState message={error} />}
 
               <Button type="submit" className="w-full" disabled={loading} isLoading={loading}>
                 <Calculator className="h-4 w-4 mr-2" />
